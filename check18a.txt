@@ -1,0 +1,651 @@
+﻿=== MyRoom.jsx ===
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import {
+  MdMeetingRoom, MdLocationOn, MdCurrencyRupee, MdPeople, MdWifi, MdCheckCircle,
+  MdInfo, MdAcUnit, MdBathtub, MdLocalLaundryService, MdKitchen, MdTv, MdChair,
+  MdBolt, MdSecurity, MdCleaningServices, MdRestaurant, MdClose, MdPhotoLibrary,
+  MdEventAvailable, MdArrowForward, MdStar,
+} from "react-icons/md";
+
+const API = "http://localhost:5000";
+
+const facilityIcon = (name) => {
+  const n = (name || "").toLowerCase();
+  if (n.includes("wifi") || n.includes("internet")) return <MdWifi />;
+  if (n.includes("ac") || n.includes("air") || n.includes("cool")) return <MdAcUnit />;
+  if (n.includes("bath") || n.includes("toilet") || n.includes("wash")) return <MdBathtub />;
+  if (n.includes("laundry")) return <MdLocalLaundryService />;
+  if (n.includes("fridge") || n.includes("kitchen")) return <MdKitchen />;
+  if (n.includes("tv")) return <MdTv />;
+  if (n.includes("table") || n.includes("chair") || n.includes("desk") || n.includes("cupboard") || n.includes("bed") || n.includes("furniture")) return <MdChair />;
+  if (n.includes("power") || n.includes("electric") || n.includes("backup")) return <MdBolt />;
+  if (n.includes("secur") || n.includes("cctv") || n.includes("lock")) return <MdSecurity />;
+  if (n.includes("clean")) return <MdCleaningServices />;
+  if (n.includes("food") || n.includes("mess") || n.includes("meal")) return <MdRestaurant />;
+  return <MdStar />;
+};
+
+const MyRoom = () => {
+  const { token, user } = useAuth();
+  const [myRequest, setMyRequest] = useState(null);
+  const [roomDetails, setRoomDetails] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activeImg, setActiveImg] = useState(0);
+  const [lightbox, setLightbox] = useState(false);
+
+  useEffect(() => {
+    fetchMyRoom();
+  }, []);
+
+  const fetchMyRoom = async () => {
+    setLoading(true);
+    try {
+      const headers = { Authorization: `Bearer ${token}` };
+      const meRes = await fetch(`${API}/api/auth/me`, { headers, cache: "no-store" });
+      const me = await meRes.json();
+      const reqRes = await fetch(`${API}/api/room-requests/my`, { headers, cache: "no-store" });
+      const reqs = await reqRes.json();
+      const approved = Array.isArray(reqs) ? reqs.find((r) => r.status === "approved") : null;
+
+      if (me && me.roomNumber) {
+        const rooms = await (await fetch(`${API}/api/rooms`)).json();
+        const found = Array.isArray(rooms) ? rooms.find((r) => r.roomNumber === me.roomNumber) : null;
+        if (found) {
+          const roomData = await (await fetch(`${API}/api/rooms/${found._id}`)).json();
+          setRoomDetails(roomData);
+          setMyRequest(approved || { updatedAt: me.updatedAt || me.createdAt || new Date(), wardenNote: "" });
+        }
+      }
+    } catch (err) {
+      setError("Could not load room details.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Layout title="My Room">
+        <div className="text-center py-20 text-gray-400">
+          <div className="w-10 h-10 border-4 border-[#7DF9C1]/40 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+          Loading your room details...
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!myRequest || !roomDetails) {
+    return (
+      <Layout title="My Room">
+        <div className="card text-center py-20 hc-pop-in">
+          <MdMeetingRoom className="text-6xl text-gray-200 mx-auto mb-4 hc-float" />
+          <p className="font-bold text-[#0F1F1C] text-lg mb-1">No Room Allotted Yet</p>
+          <p className="text-gray-400 text-sm mb-6">
+            Browse available rooms and send a request to get started.
+          </p>
+          <Link to="/student/rooms" className="btn-accent inline-flex items-center gap-2 text-sm">
+            Browse Rooms <MdArrowForward />
+          </Link>
+        </div>
+      </Layout>
+    );
+  }
+
+  const images = roomDetails.images || [];
+  const imgUrl = (name) => `${API}/uploads/rooms/${name}`;
+  const roommates = (roomDetails.students || []).filter((s) => s._id !== user?.id);
+  const beds = Array.from({ length: roomDetails.capacity }, (_, i) => i < roomDetails.occupied);
+
+  return (
+    <Layout title="My Room">
+      <div className="space-y-6">
+
+        {/* Hero */}
+        <div className="bg-[#0F1F1C] rounded-3xl p-8 md:p-10 text-white relative overflow-hidden hc-pop-in">
+          <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#7DF9C1]/10 hc-glow" />
+          <div className="absolute right-24 bottom-0 w-24 h-24 rounded-full bg-[#FFC93C]/10" />
+          <MdMeetingRoom className="absolute -right-8 -bottom-10 text-[200px] text-white/5" />
+          <div className="relative z-10">
+            <span className="inline-flex items-center gap-1.5 bg-[#7DF9C1] text-[#0F1F1C] text-xs font-extrabold px-3 py-1.5 rounded-full mb-5 hc-float">
+              <MdCheckCircle /> Currently Allotted
+            </span>
+            <h2 className="text-5xl md:text-7xl font-extrabold tracking-tight leading-none">
+              Room <span className="text-[#7DF9C1]">{roomDetails.roomNumber}</span>
+            </h2>
+            <p className="text-white/60 flex items-center gap-1.5 mt-4">
+              <MdLocationOn className="text-[#FFC93C]" /> Floor {roomDetails.floor} &middot;{" "}
+              <span className="capitalize">{roomDetails.type} Sharing</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Gallery */}
+        <div className="card hc-pop-in" style={{ animationDelay: "80ms" }}>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-extrabold text-[#0F1F1C] flex items-center gap-2">
+              <MdPhotoLibrary className="text-[#0F5C3F]" /> Room Photos
+            </h3>
+            {images.length > 0 && <span className="text-xs text-gray-400">{images.length} photo{images.length > 1 ? "s" : ""}</span>}
+          </div>
+          {images.length === 0 ? (
+            <div className="rounded-2xl bg-[#F5F7F2] border-2 border-dashed border-gray-200 py-14 text-center">
+              <MdPhotoLibrary className="text-5xl text-gray-300 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-gray-500">No photos added yet</p>
+              <p className="text-xs text-gray-400">The warden will upload photos of your room soon.</p>
+            </div>
+          ) : (
+            <div>
+              <button
+                onClick={() => setLightbox(true)}
+                className="block w-full rounded-2xl overflow-hidden border border-gray-200 aspect-[16/9] bg-gray-50"
+              >
+                <img
+                  src={imgUrl(images[activeImg] || images[0])}
+                  alt="Room"
+                  className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-500"
+                />
+              </button>
+              {images.length > 1 && (
+                <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
+                  {images.map((name, i) => (
+                    <button
+                      key={name}
+                      onClick={() => setActiveImg(i)}
+                      className={`flex-shrink-0 w-24 h-16 rounded-xl overflow-hidden border-2 transition-all ${
+                        i === activeImg ? "border-[#0F1F1C] scale-105" : "border-transparent opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      <img src={imgUrl(name)} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Bento tiles */}
+        <div className="grid sm:grid-cols-3 gap-4">
+          <div className="hc-pop-in stat-pop rounded-2xl p-5 bg-[#7DF9C1]" style={{ animationDelay: "120ms" }}>
+            <div className="bg-[#0F1F1C] text-[#7DF9C1] w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-3">
+              <MdCurrencyRupee />
+            </div>
+            <p className="text-[#0F1F1C]/60 text-xs font-semibold">Monthly Rent</p>
+            <p className="text-3xl font-extrabold text-[#0F1F1C]">₹{roomDetails.rent.toLocaleString("en-IN")}</p>
+          </div>
+          <div className="hc-pop-in stat-pop rounded-2xl p-5 bg-[#0F1F1C] text-white" style={{ animationDelay: "180ms" }}>
+            <div className="bg-[#FFC93C] text-[#0F1F1C] w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-3">
+              <MdPeople />
+            </div>
+            <p className="text-white/50 text-xs font-semibold">Occupancy</p>
+            <p className="text-3xl font-extrabold">{roomDetails.occupied} / {roomDetails.capacity} <span className="text-base font-semibold text-white/50">beds</span></p>
+            <div className="flex gap-1.5 mt-3">
+              {beds.map((filled, i) => (
+                <span key={i} className={`h-2 flex-1 rounded-full ${filled ? "bg-[#7DF9C1]" : "bg-white/15"}`} />
+              ))}
+            </div>
+          </div>
+          <div className="hc-pop-in stat-pop rounded-2xl p-5 bg-[#FFC93C]" style={{ animationDelay: "240ms" }}>
+            <div className="bg-[#0F1F1C] text-[#FFC93C] w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-3">
+              <MdEventAvailable />
+            </div>
+            <p className="text-[#0F1F1C]/60 text-xs font-semibold">Allotted Since</p>
+            <p className="text-2xl font-extrabold text-[#0F1F1C]">
+              {new Date(myRequest.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+            </p>
+          </div>
+        </div>
+
+        {/* Facilities */}
+        {roomDetails.facilities?.length > 0 && (
+          <div className="card hc-pop-in" style={{ animationDelay: "300ms" }}>
+            <h3 className="font-extrabold text-[#0F1F1C] mb-4">What's included</h3>
+            <div className="flex flex-wrap gap-2.5">
+              {roomDetails.facilities.map((f, i) => (
+                <span
+                  key={f}
+                  style={{ animationDelay: `${320 + i * 50}ms` }}
+                  className="hc-pop-in hc-tilt-card flex items-center gap-2 text-sm bg-[#7DF9C1]/30 text-[#0F5C3F] px-4 py-2 rounded-full font-bold border border-[#7DF9C1]"
+                >
+                  <span className="text-base">{facilityIcon(f)}</span> {f}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Roommates */}
+        {roommates.length > 0 && (
+          <div className="card hc-pop-in" style={{ animationDelay: "360ms" }}>
+            <h3 className="font-extrabold text-[#0F1F1C] mb-4">Roommates</h3>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {roommates.map((s) => (
+                <div key={s._id} className="flex items-center gap-3 bg-[#F5F7F2] rounded-xl p-3">
+                  <div className="w-11 h-11 bg-[#0F1F1C] text-[#7DF9C1] rounded-full flex items-center justify-center font-extrabold">
+                    {s.name?.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#0F1F1C] text-sm truncate">{s.name}</p>
+                    <p className="text-xs text-gray-400 truncate">{s.email}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Warden note */}
+        {myRequest.wardenNote && (
+          <div className="bg-[#FFC93C]/20 border border-[#FFC93C] rounded-2xl px-5 py-4 flex items-start gap-3 hc-pop-in">
+            <MdInfo className="text-[#8a6400] text-xl mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-[#0F1F1C] mb-0.5">Note from Warden</p>
+              <p className="text-sm text-[#0F1F1C]/70">{myRequest.wardenNote}</p>
+            </div>
+          </div>
+        )}
+
+        {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
+      </div>
+
+      {/* Lightbox */}
+      {lightbox && images.length > 0 && (
+        <div
+          className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
+          onClick={() => setLightbox(false)}
+        >
+          <button className="absolute top-5 right-5 text-white/80 hover:text-white text-3xl" onClick={() => setLightbox(false)}>
+            <MdClose />
+          </button>
+          <img
+            src={imgUrl(images[activeImg] || images[0])}
+            alt="Room"
+            className="max-w-full max-h-[90vh] object-contain rounded-xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+    </Layout>
+  );
+};
+
+export default MyRoom;
+
+=== RoomOffers.jsx ===
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import { MdMeetingRoom, MdCheckCircle, MdCancel, MdPending, MdInfo, MdCurrencyRupee } from "react-icons/md";
+
+function RoomOffers() {
+  const { token, user, login } = useAuth();
+  const [invites, setInvites] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [actingId, setActingId] = useState(null);
+
+  useEffect(() => {
+    fetchInvites();
+  }, []);
+
+  const fetchInvites = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("http://localhost:5000/api/room-invites/my", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to load offers");
+      setInvites(data);
+    } catch (err) {
+      setError(err.message || "Could not load offers.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const respond = async (id, status) => {
+    setActingId(id);
+    setError("");
+    try {
+      const res = await fetch(`http://localhost:5000/api/room-invites/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Could not respond to offer");
+      if (status === "accepted" && data.roomNumber && login && user) login({ ...user, roomNumber: data.roomNumber }, token);
+      fetchInvites();
+    } catch (err) {
+      setError(err.message || "Could not respond to offer.");
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const statusBadge = (status) => {
+    if (status === "accepted")
+      return <span className="flex items-center gap-1 bg-green-100 text-green-700 text-xs font-semibold px-2.5 py-1 rounded-full"><MdCheckCircle /> Accepted</span>;
+    if (status === "declined")
+      return <span className="flex items-center gap-1 bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1 rounded-full"><MdCancel /> Declined</span>;
+    return <span className="flex items-center gap-1 bg-yellow-100 text-yellow-700 text-xs font-semibold px-2.5 py-1 rounded-full"><MdPending /> Pending</span>;
+  };
+
+  return (
+    <Layout title="Room Offers">
+      <div className="space-y-6">
+        <p className="text-gray-500 text-sm">Rooms your warden has proactively offered you.</p>
+
+        {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-400">
+            <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4" />
+            Loading offers...
+          </div>
+        ) : invites.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 text-center py-20">
+            <MdMeetingRoom className="text-6xl text-gray-200 mx-auto mb-4" />
+            <p className="font-bold text-gray-700 text-lg mb-1">No Offers Yet</p>
+            <p className="text-gray-400 text-sm">If your warden offers you a room, it will show up here.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {invites.map((inv) => (
+              <div key={inv._id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl">
+                      <MdMeetingRoom />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-800">Room {inv.room?.roomNumber}</p>
+                      <p className="text-xs text-gray-400">{inv.room?.type} &middot; Floor {inv.room?.floor}</p>
+                    </div>
+                  </div>
+                  {statusBadge(inv.status)}
+                </div>
+
+                <p className="text-sm text-gray-600 flex items-center gap-1 mb-2">
+                  <MdCurrencyRupee /> {inv.room?.rent}/month
+                </p>
+
+                {inv.wardenNote && (
+                  <div className="bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 flex items-start gap-2 mb-3">
+                    <MdInfo className="text-blue-500 mt-0.5 flex-shrink-0 text-sm" />
+                    <span className="text-xs text-blue-700"><span className="font-semibold">Warden Note:</span> {inv.wardenNote}</span>
+                  </div>
+                )}
+
+                {inv.status === "pending" && (
+                  <div className="flex gap-3 pt-2">
+                    <button
+                      onClick={() => respond(inv._id, "declined")}
+                      disabled={actingId === inv._id}
+                      className="flex-1 py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 text-sm disabled:opacity-60"
+                    >
+                      Decline
+                    </button>
+                    <button
+                      onClick={() => respond(inv._id, "accepted")}
+                      disabled={actingId === inv._id}
+                      className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm disabled:opacity-60"
+                    >
+                      {actingId === inv._id ? "..." : "Accept"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Layout>
+  );
+}
+
+export default RoomOffers;
+
+=== Moments.jsx ===
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import { MdCelebration, MdPerson, MdPhotoLibrary } from "react-icons/md";
+
+const categoryTone = {
+  festival: "bg-[#FFC93C] text-[#0F1F1C] border-[#FFC93C]",
+  trip: "bg-[#7DF9C1] text-[#0F1F1C] border-[#7DF9C1]",
+  party: "bg-[#FF6A3D] text-white border-[#FF6A3D]",
+  other: "bg-white text-[#0F1F1C] border-gray-300",
+};
+
+function usePhotoSrc(momentId, index, token) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let revoked = false;
+    let objectUrl = "";
+    (async () => {
+      try {
+        const res = await fetch(`http://localhost:5000/api/moments/${momentId}/image/${index}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const blob = await res.blob();
+        objectUrl = URL.createObjectURL(blob);
+        if (!revoked) setSrc(objectUrl);
+      } catch (err) {}
+    })();
+    return () => {
+      revoked = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [momentId, index, token]);
+  return src;
+}
+
+function Polaroid({ momentId, index, token, rotate, z, offset }) {
+  const src = usePhotoSrc(momentId, index, token);
+  return (
+    <div
+      className="absolute bg-white p-2 pb-5 rounded-sm shadow-xl w-28 md:w-32"
+      style={{ transform: `rotate(${rotate}deg) translateX(${offset}px)`, zIndex: z, top: 10 }}
+    >
+      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[#FFC93C] shadow" />
+      {src ? (
+        <img src={src} alt="" className="w-full h-24 md:h-28 object-cover" />
+      ) : (
+        <div className="w-full h-24 md:h-28 bg-gray-100 animate-pulse" />
+      )}
+    </div>
+  );
+}
+
+function MomentCard({ moment, token, i }) {
+  const count = moment.images.length;
+  return (
+    <div className="hc-tilt-card bg-white/0 pt-16 pb-5 px-4 relative" style={{ animationDelay: `${i * 70}ms` }}>
+      <div className="relative h-36 flex items-center justify-center">
+        {count > 2 && <Polaroid momentId={moment._id} index={2} token={token} rotate={10} z={1} offset={18} />}
+        {count > 1 && <Polaroid momentId={moment._id} index={1} token={token} rotate={-8} z={2} offset={-14} />}
+        <Polaroid momentId={moment._id} index={0} token={token} rotate={2} z={3} offset={2} />
+      </div>
+      <div className="text-center mt-4">
+        <h3 className="font-accent italic text-2xl text-[#0F1F1C]">{moment.title}</h3>
+        <span className={`inline-block mt-2 text-[11px] font-display px-3 py-1 rounded-full border-2 border-dashed capitalize ${categoryTone[moment.category]}`}>
+          {moment.category}
+        </span>
+        <p className="text-xs text-gray-400 mt-2 flex items-center justify-center gap-1">
+          <MdPerson /> {moment.postedBy?.name} &middot; <MdPhotoLibrary className="text-xs" /> {count}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function MomentsStudent() {
+  const { token } = useAuth();
+  const [moments, setMoments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchMoments();
+  }, []);
+
+  const fetchMoments = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("http://localhost:5000/api/moments", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      setMoments(data);
+    } catch (err) {
+      setError("Could not load moments.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Layout title="Moments">
+      <div className="space-y-0 -m-4 lg:-m-8">
+        <div className="bg-[#15131F] rounded-2xl p-8 relative overflow-hidden mb-8 mx-4 lg:mx-8 mt-4 lg:mt-8">
+          <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#A78BFA]/15 blur-3xl hc-float" />
+          <div className="absolute bottom-0 left-10 w-40 h-40 rounded-full bg-[#FFC93C]/15 blur-3xl hc-float" style={{ animationDelay: "0.6s" }} />
+          <div className="relative">
+            <span className="inline-flex items-center gap-1.5 bg-white/10 text-[#7DF9C1] text-xs font-semibold px-3 py-1 rounded-full">
+              <MdCelebration className="text-sm" /> the hostel's best bits
+            </span>
+            <h1 className="font-display text-4xl md:text-6xl text-white mt-4">
+              Hostel <span className="hc-gradient-text">Moments</span>
+            </h1>
+            <p className="text-white/60 mt-2 max-w-md text-sm">
+              Not just a hostel — a whole vibe. Festivals, trips, late-night parties and every memory worth bragging about, all hanging right here.
+            </p>
+          </div>
+        </div>
+
+        <div className="px-4 lg:px-8 pb-6">
+          {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">{error}</div>}
+
+          {loading ? (
+            <div className="text-center py-20 text-gray-400">
+              <div className="w-10 h-10 border-4 border-[#7DF9C1]/50 border-t-[#0E9F6E] rounded-full animate-spin mx-auto mb-4" />
+              Loading moments...
+            </div>
+          ) : moments.length === 0 ? (
+            <div className="card text-center py-20">
+              <MdCelebration className="text-6xl text-gray-200 mx-auto mb-4" />
+              <p className="font-bold text-gray-700 text-lg mb-1">No Moments Yet</p>
+              <p className="text-gray-400 text-sm">Your warden hasn't shared any photos yet.</p>
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {moments.map((m, i) => (
+                <MomentCard key={m._id} moment={m} token={token} i={i} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
+export default MomentsStudent;
+
+=== NoticeBoardPage.jsx ===
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import { MdCampaign, MdPerson, MdCalendarToday } from "react-icons/md";
+
+const priorityColor = {
+  info: "border-l-blue-500 bg-blue-50",
+  important: "border-l-yellow-500 bg-yellow-50",
+  urgent: "border-l-red-500 bg-red-50",
+};
+const priorityBadge = {
+  info: "bg-blue-100 text-blue-700",
+  important: "bg-yellow-100 text-yellow-700",
+  urgent: "bg-red-100 text-red-700",
+};
+
+function NoticeBoardPage() {
+  const { token } = useAuth();
+  const [notices, setNotices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchNotices();
+  }, []);
+
+  const fetchNotices = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("http://localhost:5000/api/notices", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      setNotices(data);
+    } catch (err) {
+      setError("Could not load notices.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Layout title="Notice Board">
+      <div className="space-y-6">
+        <p className="text-gray-500 text-sm">Announcements from your warden.</p>
+
+        {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-400">
+            <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4" />
+            Loading notices...
+          </div>
+        ) : notices.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 text-center py-20">
+            <MdCampaign className="text-6xl text-gray-200 mx-auto mb-4" />
+            <p className="font-bold text-gray-700 text-lg mb-1">No Notices Yet</p>
+            <p className="text-gray-400 text-sm">Your warden hasn't posted anything yet.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {notices.map((n) => (
+              <div key={n._id} className={`border-l-4 rounded-r-2xl p-5 ${priorityColor[n.priority]}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="font-bold text-gray-800">{n.title}</h3>
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full capitalize ${priorityBadge[n.priority]}`}>
+                    {n.priority}
+                  </span>
+                </div>
+                <p className="text-sm text-gray-600 mb-2">{n.message}</p>
+                <p className="text-xs text-gray-400 flex items-center gap-3">
+                  <span className="flex items-center gap-1"><MdPerson /> {n.postedBy?.name}</span>
+                  <span className="flex items-center gap-1">
+                    <MdCalendarToday /> {new Date(n.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </span>
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Layout>
+  );
+}
+
+export default NoticeBoardPage;

@@ -1,0 +1,96 @@
+﻿function CityBar({ pct }) {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setW(pct); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [pct]);
+  return (
+    <div ref={ref} className="h-3 rounded-full bg-white overflow-hidden" style={{ border: "2px solid " + INK }}>
+      <div className="h-full bg-[#0F1F1C]" style={{ width: w + "%", transition: "width 1.2s cubic-bezier(.2,.8,.2,1)" }} />
+    </div>
+  );
+}
+
+function LiveStats() {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    fetch(API + "/api/hostels").then((r) => (r.ok ? r.json() : [])).then((l) => { if (Array.isArray(l) && l.length) setList(l); }).catch(() => {});
+  }, []);
+  if (!list) return null;
+  const s = (k) => list.reduce((a, h) => a + Number(h[k] || 0), 0);
+  const stats = [
+    { l: "Hostels", v: list.length, i: <MdApartment />, bg: "#7DF9C1" },
+    { l: "Rooms", v: s("totalRooms"), i: <MdMeetingRoom />, bg: "#FFC93C" },
+    { l: "Total beds", v: s("totalBeds"), i: <MdBed />, bg: "#fff" },
+    { l: "Free beds now", v: s("freeBeds"), i: <MdCheckCircle />, bg: "#FF9A7A" },
+  ];
+  const map = {};
+  list.forEach((h) => {
+    const c = String(h.city || "").trim();
+    if (!c) return;
+    const k = c.toLowerCase();
+    const g = map[k] || (map[k] = { city: c, hostels: 0, beds: 0, free: 0 });
+    g.hostels += 1; g.beds += Number(h.totalBeds || 0); g.free += Number(h.freeBeds || 0);
+  });
+  const cities = Object.values(map);
+  const tint = ["#7DF9C1", "#FFC93C", "#FF9A7A", "#fff"];
+
+  return (
+    <section className="bg-white" style={{ padding: "88px 0", borderBottom: "2px solid " + INK }}>
+      <div className="lp-w">
+        <Reveal>
+          <span className="lp-eyebrow">Live from the platform</span>
+          <h2 className="lp-h lp-title">Real hostels. Real beds. Right now.</h2>
+        </Reveal>
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-5">
+          {stats.map((x, i) => (
+            <Reveal key={x.l} delay={i * 90}>
+              <div className="lp-card h-full rounded-3xl p-6" style={{ background: x.bg, ...stk(5) }}>
+                <span className="lp-bob w-12 h-12 rounded-2xl bg-[#0F1F1C] text-[#7DF9C1] flex items-center justify-center text-2xl" style={{ animationDelay: i * 0.3 + "s" }}>{x.i}</span>
+                <div className="lp-h mt-5 text-5xl font-extrabold"><Count to={x.v} /></div>
+                <div className="mt-1 text-xs font-bold tracking-widest uppercase opacity-60">{x.l}</div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+
+        {cities.length > 0 && (
+          <>
+            <Reveal delay={100}><p className="lp-a mt-14 text-3xl text-[#0F8A5F]">where we are</p></Reveal>
+            <div className="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {cities.map((c, i) => {
+                const pct = c.beds ? Math.round(((c.beds - c.free) / c.beds) * 100) : 0;
+                return (
+                  <Reveal key={c.city} delay={i * 90}>
+                    <div className="lp-card relative overflow-hidden rounded-3xl p-6" style={{ background: tint[i % 4], ...stk(5) }}>
+                      <div className="absolute inset-0 opacity-30 lp-dots" />
+                      <div className="relative flex items-center gap-4">
+                        <span className="relative flex items-center justify-center w-14 h-14 rounded-full bg-[#0F1F1C] text-[#FF6A3D] text-3xl">
+                          <span className="lp-ping absolute inset-0 rounded-full border-2 border-[#FF6A3D]" />
+                          <MdLocationOn />
+                        </span>
+                        <div>
+                          <div className="lp-h text-2xl font-extrabold">{c.city}</div>
+                          <div className="text-sm font-semibold opacity-70">{c.hostels} hostel{c.hostels > 1 ? "s" : ""}</div>
+                        </div>
+                      </div>
+                      <div className="relative mt-6 flex justify-between text-sm font-bold">
+                        <span>{c.free} free beds</span><span className="opacity-60">{pct}% full</span>
+                      </div>
+                      <div className="relative mt-2"><CityBar pct={pct} /></div>
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+

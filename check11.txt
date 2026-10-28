@@ -1,0 +1,1186 @@
+﻿=== RENT/PAYMENT FILES ===
+C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\admin\PaymentHistory.jsx  (4428 bytes)
+C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\student\RentPayment.jsx  (15011 bytes)
+C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\warden\RentTracker.jsx  (13648 bytes)
+C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\utils\rentSlip.js  (6197 bytes)
+C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\controllers\paymentController.js  (7262 bytes)
+C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\models\Payment.js  (1177 bytes)
+C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\routes\paymentRoutes.js  (679 bytes)
+=== Payment model ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\models\Payment.js
+const mongoose = require("mongoose");
+
+const paymentSchema = new mongoose.Schema(
+  {
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
+    student: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    studentInfo: {
+      name: { type: String, default: "" },
+      email: { type: String, default: "" },
+      phone: { type: String, default: "" },
+      roomNumber: { type: String, default: "" },
+    },
+    month: {
+      type: String,
+      required: true, // e.g. "September 2026"
+    },
+    amount: {
+      type: Number,
+      required: true,
+    },
+    lateFee: {
+      type: Number,
+      default: 0,
+    },
+    dueDate: {
+      type: Date,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["pending", "paid", "overdue"],
+      default: "pending",
+    },
+    paidDate: {
+      type: Date,
+      default: null,
+    },
+    transactionId: {
+      type: String,
+      default: null,
+    },
+    paymentMethod: {
+      type: String,
+      default: null,
+    },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("Payment", paymentSchema);
+
+=== paymentController ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\controllers\paymentController.js
+const Payment = require("../models/Payment");
+const User = require("../models/User");
+const Room = require("../models/Room");
+const Hostel = require("../models/Hostel");
+const { createNotification } = require("./notificationController");
+
+const hostelNameOf = async (hostelId) => {
+  if (!hostelId) return "HostelCloud";
+  const h = await Hostel.findById(hostelId).select("name").lean();
+  return h ? h.name : "HostelCloud";
+};
+
+const sameId = (a, b) => !!a && !!b && String(a._id || a) === String(b._id || b);
+
+// admin: all hostels (or ?hostel=); warden: own hostel only
+const hostelFilter = (req) => {
+  if (req.user.role === "admin") return req.query.hostel ? { hostel: req.query.hostel } : {};
+  return { hostel: req.user.hostel };
+};
+
+const noHostel = (req, res) => {
+  if (req.user.role !== "admin" && !req.user.hostel) {
+    res.status(403).json({ message: "Your account is not linked to a hostel. Please contact the admin." });
+    return true;
+  }
+  return false;
+};
+
+const calculateLateFee = (dueDate, status) => {
+  if (status === "paid") return 0;
+  const today = new Date();
+  const due = new Date(dueDate);
+  if (today <= due) return 0;
+  const daysLate = Math.floor((today - due) / (1000 * 60 * 60 * 24));
+  return daysLate * 100;
+};
+
+const getMyPayments = async (req, res) => {
+  try {
+    const payments = await Payment.find({ student: req.user._id }).sort({ dueDate: -1 });
+    const hostelName = await hostelNameOf(req.user.hostel);
+    const updated = payments.map((p) => {
+      const lateFee = p.status === "paid" ? (p.lateFee || 0) : calculateLateFee(p.dueDate, p.status);
+      if (p.status === "pending" && lateFee > 0) p.status = "overdue";
+      return { ...p.toObject(), lateFee, totalPayable: p.amount + lateFee, hostelName };
+    });
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const payFee = async (req, res) => {
+  try {
+    const payment = await Payment.findById(req.params.id);
+    if (!payment) return res.status(404).json({ message: "Payment record not found" });
+    if (String(payment.student) !== String(req.user._id)) {
+      return res.status(403).json({ message: "This payment does not belong to you" });
+    }
+    if (payment.status === "paid") return res.status(400).json({ message: "Already paid" });
+
+    const lateFee = calculateLateFee(payment.dueDate, payment.status);
+    const transactionId = "TXN" + Date.now() + Math.floor(Math.random() * 1000);
+
+    payment.status = "paid";
+    payment.lateFee = lateFee;
+    payment.paidDate = new Date();
+    payment.transactionId = transactionId;
+    payment.paymentMethod = req.body.method || "UPI";
+    await payment.save();
+
+    await createNotification({
+      userId: payment.student,
+      title: "Payment Successful",
+      message: `Your rent payment of â‚¹${payment.amount + lateFee} for ${payment.month} was successful.`,
+      type: "payment",
+      link: "/student/rent-payment",
+    });
+
+    const hostelId = payment.hostel || req.user.hostel;
+
+    // Tell only the wardens of THIS hostel
+    try {
+      const student = await User.findById(payment.student).select("name roomNumber");
+      const wardens = await User.find({ role: "warden", hostel: hostelId }).select("_id");
+      for (const w of wardens) {
+        await createNotification({
+          userId: w._id,
+          title: "Rent Received",
+          message: `${student ? student.name : "A student"} (Room ${student && student.roomNumber ? student.roomNumber : "-"}) paid Rs. ${payment.amount + lateFee} for ${payment.month}. Txn: ${transactionId}`,
+          type: "payment",
+          link: "/warden/rent-tracker",
+        });
+      }
+    } catch (e) {
+      console.error("Warden notification failed:", e.message);
+    }
+
+    res.status(200).json({ ...payment.toObject(), hostelName: await hostelNameOf(hostelId) });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getAllPayments = async (req, res) => {
+  try {
+    if (noHostel(req, res)) return;
+    const payments = await Payment.find(hostelFilter(req))
+      .populate("student", "name email roomNumber")
+      .sort({ createdAt: -1 });
+    const names = {};
+    const updated = [];
+    for (const p of payments) {
+      const key = String(p.hostel || "");
+      if (!(key in names)) names[key] = await hostelNameOf(p.hostel);
+      const lateFee = p.status === "paid" ? (p.lateFee || 0) : calculateLateFee(p.dueDate, p.status);
+      updated.push({ ...p.toObject(), lateFee, totalPayable: p.amount + lateFee, hostelName: names[key] });
+    }
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const createPayment = async (req, res) => {
+  try {
+    if (noHostel(req, res)) return;
+    const { studentId, month, amount, dueDate } = req.body;
+    const student = await User.findById(studentId).select("role hostel");
+    if (!student || student.role !== "student") {
+      return res.status(404).json({ message: "Student not found" });
+    }
+    if (req.user.role !== "admin" && !sameId(student.hostel, req.user.hostel)) {
+      return res.status(403).json({ message: "This student belongs to a different hostel" });
+    }
+    const payment = await Payment.create({ student: studentId, month, amount, dueDate, hostel: student.hostel });
+    res.status(201).json(payment);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const generateMonthlyFee = async (req, res) => {
+  try {
+    if (noHostel(req, res)) return;
+    const { month, dueDate } = req.body;
+    if (!month || !dueDate) {
+      return res.status(400).json({ message: "Please provide month and dueDate" });
+    }
+    const hostelId = req.user.role === "admin" ? req.body.hostel : req.user.hostel;
+    if (!hostelId) return res.status(400).json({ message: "Hostel is required" });
+
+    const students = await User.find({ role: "student", hostel: hostelId, roomNumber: { $ne: null } });
+
+    let created = 0;
+    let skipped = 0;
+    let noRoom = 0;
+
+    for (const student of students) {
+      const exists = await Payment.findOne({ student: student._id, month });
+      if (exists) {
+        skipped++;
+        continue;
+      }
+
+      const room = await Room.findOne({ roomNumber: student.roomNumber, hostel: hostelId });
+      if (!room) {
+        noRoom++;
+        continue;
+      }
+
+      await Payment.create({ student: student._id, month, amount: room.rent, dueDate, hostel: hostelId });
+
+      await createNotification({
+        userId: student._id,
+        title: "New Rent Due",
+        message: `Your rent of â‚¹${room.rent} for ${month} is due on ${new Date(dueDate).toLocaleDateString("en-IN")}.`,
+        type: "payment",
+        link: "/student/rent-payment",
+      });
+
+      created++;
+    }
+
+    res.status(201).json({
+      message: `Fee generated for ${created} student(s) using their room's actual rent. ${skipped} already billed for ${month}. ${noRoom} had no matching room.`,
+      created,
+      skipped,
+      noRoom,
+      totalStudents: students.length,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { getMyPayments, payFee, getAllPayments, createPayment, generateMonthlyFee };
+=== paymentRoutes ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\routes\paymentRoutes.js
+const express = require("express");
+const router = express.Router();
+const { protect, authorize } = require("../middleware/authMiddleware");
+const {
+  getMyPayments,
+  payFee,
+  getAllPayments,
+  createPayment,
+  generateMonthlyFee,
+} = require("../controllers/paymentController");
+
+router.get("/my", protect, authorize("student"), getMyPayments);
+router.post("/:id/pay", protect, authorize("student"), payFee);
+router.get("/", protect, authorize("warden", "admin"), getAllPayments);
+router.post("/", protect, authorize("warden", "admin"), createPayment);
+router.post("/generate-monthly", protect, authorize("warden", "admin"), generateMonthlyFee);
+
+module.exports = router;
+=== notificationController (createNotification) ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\controllers\notificationController.js
+const Notification = require("../models/Notification");
+
+// Helper function - used internally by other controllers
+const createNotification = async ({ userId, title, message, type, link }) => {
+  try {
+    await Notification.create({ user: userId, title, message, type, link: link || null });
+  } catch (error) {
+    console.error("Notification creation failed:", error.message);
+  }
+};
+
+// @desc Get logged-in user's notifications
+// @route GET /api/notifications
+const getMyNotifications = async (req, res) => {
+  try {
+    const notifications = await Notification.find({ user: req.user._id })
+      .sort({ createdAt: -1 })
+      .limit(30);
+    const unreadCount = await Notification.countDocuments({ user: req.user._id, isRead: false });
+    res.status(200).json({ notifications, unreadCount });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc Mark all notifications as read
+// @route PUT /api/notifications/read-all
+const markAllRead = async (req, res) => {
+  try {
+    await Notification.updateMany({ user: req.user._id, isRead: false }, { isRead: true });
+    res.status(200).json({ message: "All marked as read" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc Mark single notification as read
+// @route PUT /api/notifications/:id/read
+const markOneRead = async (req, res) => {
+  try {
+=== roomController approve part (150-235) ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\controllers\roomController.js
+};
+
+// Warden/admin only (enforced in the route): sends the Aadhar image file
+const getKycImage = async (req, res) => {
+  try {
+    const request = await RoomRequest.findById(req.params.id);
+        if (request && !canManage(req, request)) {
+      return res.status(403).json({ message: "This request belongs to a different hostel" });
+    }
+    if (!request || !request.aadharImage) {
+      return res.status(404).json({ message: "No Aadhar image found for this request" });
+    }
+    const filePath = path.join(KYC_DIR, path.basename(request.aadharImage));
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ message: "Image file is missing on the server" });
+    }
+    res.sendFile(filePath);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const updateRoomRequest = async (req, res) => {
+  try {
+    const { status, wardenNote } = req.body;
+    const request = await RoomRequest.findById(req.params.id).populate("room");
+
+    if (!request) return res.status(404).json({ message: "Request not found" });
+    if (!canManage(req, request)) return res.status(403).json({ message: "This request belongs to a different hostel" });
+    if (request.status !== "pending") {
+      return res.status(400).json({ message: "Request already processed" });
+    }
+
+    if (status === "approved") {
+      const room = await Room.findById(request.room._id);
+      if (room.occupied >= room.capacity) {
+        return res.status(400).json({ message: "Room is already full" });
+      }
+      room.occupied += 1;
+      room.students.push(request.student);
+      await room.save();
+      await User.findByIdAndUpdate(request.student, { roomNumber: room.roomNumber });
+    }
+
+    request.status = status;
+    request.wardenNote = wardenNote || "";
+    await request.save();
+
+    await createNotification({
+      userId: request.student,
+      title: status === "approved" ? "Room Request Approved!" : "Room Request Rejected",
+      message: status === "approved"
+        ? `Your request for Room ${request.room.roomNumber} has been approved.`
+        : `Your request for Room ${request.room.roomNumber} was rejected.${wardenNote ? " Note: " + wardenNote : ""}`,
+      type: "room",
+      link: status === "approved" ? "/student/my-room" : "/student/rooms",
+    });
+
+    const populated = await request.populate("student", "name email phone");
+    res.status(200).json(populated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getAllottedStudents = async (req, res) => {
+  try {
+    const rooms = await Room.find({ ...hostelFilter(req), occupied: { $gt: 0 } })
+      .populate("students", "name email phone roomNumber")
+      .sort({ roomNumber: 1 });
+    res.status(200).json(rooms);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+=== Student rent page ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\student\RentPayment.jsx
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import { openSlip } from "../../utils/rentSlip";
+import {
+  MdCurrencyRupee, MdCheckCircle, MdPending, MdWarning, MdClose,
+  MdCreditCard, MdAccountBalance, MdQrCode2, MdReceiptLong, MdCalendarToday,
+  MdDownload, MdTrendingUp, MdSchedule,
+} from "react-icons/md";
+
+const API = "http://localhost:5000";
+const inr = (n) => Number(n || 0).toLocaleString("en-IN");
+const esc = (s) => String(s ?? "-").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const STATUS = {
+  paid: { label: "Paid", icon: <MdCheckCircle />, chip: "bg-[#7DF9C1]/40 text-[#0F5C3F]", bar: "bg-[#7DF9C1]" },
+  pending: { label: "Pending", icon: <MdPending />, chip: "bg-[#FFC93C]/25 text-[#8a6400]", bar: "bg-[#FFC93C]" },
+  overdue: { label: "Overdue", icon: <MdWarning />, chip: "bg-[#FF6A3D]/15 text-[#C2410C]", bar: "bg-[#FF6A3D]" },
+};
+
+const METHODS = [
+  { key: "upi", label: "UPI", sub: "GPay, PhonePe, Paytm", icon: <MdQrCode2 /> },
+  { key: "card", label: "Card", sub: "Debit / Credit card", icon: <MdCreditCard /> },
+  { key: "netbanking", label: "Net Banking", sub: "All major banks", icon: <MdAccountBalance /> },
+];
+
+const fmtDateTime = (d) =>
+  d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }) : "-";
+
+const RentPayment = () => {
+  const { token, user } = useAuth();
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [payModal, setPayModal] = useState(null);
+  const [payStep, setPayStep] = useState("select");
+  const [payMethod, setPayMethod] = useState("upi");
+  const [payError, setPayError] = useState("");
+
+  useEffect(() => { fetchPayments(); }, []);
+
+  const fetchPayments = async () => {
+    try {
+      const res = await fetch(`${API}/api/payments/my`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : [];
+      setPayments(list);
+      setLoading(false);
+      return list;
+    } catch (err) {
+      setError("Could not load payment details.");
+      setLoading(false);
+      return [];
+    }
+  };
+
+  const openPayModal = (p) => {
+    setPayModal(p);
+    setPayStep("select");
+    setPayMethod("upi");
+    setPayError("");
+  };
+
+  const handlePay = () => {
+    setPayStep("processing");
+    setPayError("");
+    setTimeout(async () => {
+      try {
+        const res = await fetch(`${API}/api/payments/${payModal._id}/pay`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ method: payMethod.toUpperCase() }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          const list = await fetchPayments();
+          const fresh = list.find((x) => x._id === payModal._id);
+          setPayModal(fresh && fresh.status === "paid" ? fresh : { ...payModal, ...data });
+          setPayStep("success");
+        } else {
+          setPayError(data.message || "Payment failed. Please try again.");
+          setPayStep("select");
+        }
+      } catch (err) {
+        setPayError("Server error. Please try again.");
+        setPayStep("select");
+      }
+    }, 1800);
+  };
+
+  const payable = (p) => p.totalPayable ?? Number(p.amount || 0) + Number(p.lateFee || 0);
+  const unpaid = payments.filter((p) => p.status !== "paid");
+  const paidList = payments.filter((p) => p.status === "paid");
+  const pendingTotal = unpaid.reduce((s, p) => s + payable(p), 0);
+  const paidTotal = paidList.reduce((s, p) => s + payable(p), 0);
+  const lateTotal = unpaid.reduce((s, p) => s + Number(p.lateFee || 0), 0);
+  const nextDue = unpaid[0];
+
+  const tiles = [
+    { label: "Total paid", value: paidTotal, icon: <MdTrendingUp />, bg: "bg-[#7DF9C1]", ic: "bg-[#0F1F1C] text-[#7DF9C1]", tx: "text-[#0F1F1C]" },
+    { label: "Pending", value: pendingTotal, icon: <MdSchedule />, bg: "bg-[#0F1F1C]", ic: "bg-[#FFC93C] text-[#0F1F1C]", tx: "text-white" },
+    { label: "Late fee", value: lateTotal, icon: <MdWarning />, bg: "bg-[#FFC93C]", ic: "bg-[#0F1F1C] text-[#FFC93C]", tx: "text-[#0F1F1C]" },
+  ];
+
+  return (
+    <Layout title="Rent Payment">
+      <div className="space-y-6">
+
+        {/* Hero */}
+        <div className="bg-[#0F1F1C] rounded-3xl p-7 md:p-8 text-white relative overflow-hidden hc-pop-in">
+          <div className="absolute -right-14 -top-14 w-56 h-56 rounded-full bg-[#7DF9C1]/10 hc-glow" />
+          <div className="relative z-10 flex flex-wrap items-end justify-between gap-5">
+            <div>
+              <p className="text-white/50 text-sm mb-1">{nextDue ? `Amount due for ${nextDue.month}` : "Total pending amount"}</p>
+              <p className="text-5xl md:text-6xl font-extrabold tracking-tight flex items-center">
+                <MdCurrencyRupee className="text-[#7DF9C1]" />{inr(nextDue ? payable(nextDue) : 0)}
+              </p>
+              {nextDue ? (
+                <p className="text-white/50 text-sm mt-2">
+                  Due by {new Date(nextDue.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  {Number(nextDue.lateFee) > 0 && <span className="text-[#FF6A3D] font-bold"> &middot; incl. late fee ₹{inr(nextDue.lateFee)}</span>}
+                </p>
+              ) : (
+                <p className="text-[#7DF9C1] text-sm mt-2 font-semibold">You are all caught up. No dues!</p>
+              )}
+            </div>
+            {nextDue && (
+              <button onClick={() => openPayModal(nextDue)} className="btn-accent flex items-center gap-2 hc-float">
+                <MdCreditCard /> Pay Now
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Tiles */}
+        <div className="grid sm:grid-cols-3 gap-4">
+          {tiles.map((t, i) => (
+            <div key={t.label} style={{ animationDelay: `${i * 70}ms` }} className={`hc-pop-in stat-pop rounded-2xl p-5 ${t.bg}`}>
+              <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-3 ${t.ic}`}>{t.icon}</div>
+              <p className={`text-xs font-semibold ${t.tx} opacity-60`}>{t.label}</p>
+              <p className={`text-3xl font-extrabold flex items-center ${t.tx}`}><MdCurrencyRupee className="text-xl" />{inr(t.value)}</p>
+            </div>
+          ))}
+        </div>
+
+        {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
+
+        {/* History */}
+        <div>
+          <h3 className="font-extrabold text-[#0F1F1C] text-lg mb-3 flex items-center gap-2"><MdReceiptLong /> Payment History</h3>
+          {loading ? (
+            <div className="text-center py-16 text-gray-400">
+              <div className="w-10 h-10 border-4 border-[#7DF9C1]/40 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+              Loading payments...
+            </div>
+          ) : payments.length === 0 ? (
+            <div className="card text-center py-14">
+              <MdReceiptLong className="text-6xl text-gray-200 mx-auto mb-3 hc-float" />
+              <p className="font-bold text-[#0F1F1C]">No rent bills yet</p>
+              <p className="text-gray-400 text-sm">Your warden will generate the monthly rent here.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {payments.map((p, i) => {
+                const cfg = STATUS[p.status] || STATUS.pending;
+                return (
+                  <div key={p._id} style={{ animationDelay: `${i * 60}ms` }} className="hc-pop-in bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex hc-tilt-card">
+                    <div className={`w-1.5 ${cfg.bar}`} />
+                    <div className="flex-1 p-4 flex items-center justify-between flex-wrap gap-3">
+                      <div>
+                        <p className="font-bold text-[#0F1F1C]">{p.month}</p>
+                        <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
+                          <MdCalendarToday />
+                          {p.status === "paid"
+                            ? `Paid on ${fmtDateTime(p.paidDate)}`
+                            : `Due ${new Date(p.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`}
+                        </p>
+                        {p.status === "paid" && p.transactionId && <p className="text-[11px] text-gray-400 mt-0.5 font-mono">{p.transactionId}</p>}
+                      </div>
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <div className="text-right">
+                          <p className="font-extrabold text-[#0F1F1C] flex items-center justify-end"><MdCurrencyRupee className="text-sm" />{inr(payable(p))}</p>
+                          {Number(p.lateFee) > 0 && <p className="text-[11px] text-[#C2410C] font-semibold">incl. late fee ₹{inr(p.lateFee)}</p>}
+                        </div>
+                        <span className={`flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full ${cfg.chip}`}>{cfg.icon} {cfg.label}</span>
+                        {p.status === "paid" ? (
+                          <button onClick={() => openSlip(p, user)} className="flex items-center gap-1.5 text-xs font-bold bg-[#0F1F1C] text-white px-4 py-2 rounded-full hover:bg-[#16302B] transition-colors">
+                            <MdDownload /> Download Slip
+                          </button>
+                        ) : (
+                          <button onClick={() => openPayModal(p)} className="text-xs font-bold bg-[#7DF9C1] text-[#0F1F1C] px-4 py-2 rounded-full hover:brightness-95 transition-all">Pay</button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Pay modal */}
+      {payModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden hc-pop-in">
+            <div className="bg-[#0F1F1C] text-white px-6 py-5 flex items-center justify-between">
+              <div>
+                <p className="text-white/50 text-xs">Paying for {payModal.month}</p>
+                <p className="text-3xl font-extrabold flex items-center"><MdCurrencyRupee className="text-[#7DF9C1]" />{inr(payable(payModal))}</p>
+              </div>
+              {payStep !== "processing" && (
+                <button onClick={() => setPayModal(null)} className="text-white/60 hover:text-white text-2xl"><MdClose /></button>
+              )}
+            </div>
+
+            <div className="p-6">
+              {payStep === "select" && (
+                <>
+                  {payError && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">{payError}</div>}
+                  <p className="text-sm font-bold text-[#0F1F1C] mb-3">Choose payment method</p>
+                  <div className="space-y-2.5 mb-5">
+                    {METHODS.map((m) => (
+                      <button
+                        key={m.key}
+                        onClick={() => setPayMethod(m.key)}
+                        className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all ${
+                          payMethod === m.key ? "border-[#0F1F1C] bg-[#7DF9C1]/20" : "border-gray-200 hover:border-gray-300"
+                        }`}
+                      >
+                        <span className="w-10 h-10 rounded-xl bg-[#0F1F1C] text-[#7DF9C1] flex items-center justify-center text-xl">{m.icon}</span>
+                        <span>
+                          <span className="block font-bold text-[#0F1F1C] text-sm">{m.label}</span>
+                          <span className="block text-xs text-gray-400">{m.sub}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={handlePay} className="btn-accent w-full">Pay ₹{inr(payable(payModal))}</button>
+                  <p className="text-[11px] text-gray-400 text-center mt-3">Demo payment. No real money is charged.</p>
+                </>
+              )}
+
+              {payStep === "processing" && (
+                <div className="text-center py-10">
+                  <div className="w-14 h-14 border-4 border-[#7DF9C1]/40 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+                  <p className="font-bold text-[#0F1F1C]">Processing payment...</p>
+                  <p className="text-xs text-gray-400 mt-1">Please do not close this window</p>
+                </div>
+              )}
+
+              {payStep === "success" && (
+                <div className="text-center">
+                  <div className="w-16 h-16 rounded-full bg-[#7DF9C1] text-[#0F1F1C] flex items-center justify-center text-4xl mx-auto mb-3 hc-glow"><MdCheckCircle /></div>
+                  <p className="font-extrabold text-[#0F1F1C] text-xl">Payment successful</p>
+                  <div className="bg-[#F5F7F2] rounded-2xl p-4 mt-4 text-left text-sm space-y-2">
+                    <div className="flex justify-between"><span className="text-gray-400">Month</span><span className="font-bold">{payModal.month}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-400">Method</span><span className="font-bold">{payModal.paymentMethod || payMethod.toUpperCase()}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-400">Transaction ID</span><span className="font-bold font-mono text-xs">{payModal.transactionId || "-"}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-400">Paid on</span><span className="font-bold">{fmtDateTime(payModal.paidDate || new Date())}</span></div>
+                  </div>
+                  <div className="flex gap-3 mt-5">
+                    <button onClick={() => setPayModal(null)} className="flex-1 py-3 border border-gray-300 text-gray-700 font-bold rounded-full text-sm hover:bg-gray-50">Close</button>
+                    <button onClick={() => openSlip({ ...payModal, paidDate: payModal.paidDate || new Date() }, user)} className="flex-1 btn-primary text-sm flex items-center justify-center gap-2"><MdDownload /> Download Slip</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+};
+
+export default RentPayment;
+
+=== RentTracker.jsx ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\warden\RentTracker.jsx
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import PageBanner from "../../components/common/PageBanner";
+import { useAuth } from "../../context/AuthContext";
+import { openSlip } from "../../utils/rentSlip";
+import {
+  MdCurrencyRupee, MdCheckCircle, MdPending, MdWarning, MdClose,
+  MdAdd, MdPeople, MdCalendarToday, MdInfo,
+} from "react-icons/md";
+
+const RentTracker = () => {
+  const { token } = useAuth();
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+
+  const [genModal, setGenModal] = useState(false);
+  const [genForm, setGenForm] = useState({ month: "", dueDate: "" });
+  const [genLoading, setGenLoading] = useState(false);
+  const [genResult, setGenResult] = useState(null);
+  const [genError, setGenError] = useState("");
+
+  useEffect(() => {
+    fetchPayments();
+  }, []);
+
+  const fetchPayments = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/payments", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const data = await res.json();
+      setPayments(data);
+    } catch (err) {
+      setError("Could not load payments.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statusConfig = {
+    paid: { color: "bg-[#7DF9C1]/40 text-[#0F5C3F]", icon: <MdCheckCircle />, label: "Paid" },
+    pending: { color: "bg-[#FFC93C]/20 text-[#8a6400]", icon: <MdPending />, label: "Pending" },
+    overdue: { color: "bg-[#FF6A3D]/15 text-[#C2410C]", icon: <MdWarning />, label: "Overdue" },
+  };
+
+  const getDisplayStatus = (p) => {
+    if (p.status === "paid") return "paid";
+    if (p.lateFee > 0) return "overdue";
+    return "pending";
+  };
+
+  const filteredPayments =
+    filterStatus === "all" ? payments : payments.filter((p) => getDisplayStatus(p) === filterStatus);
+
+  const totals = {
+    collected: payments.filter((p) => p.status === "paid").reduce((s, p) => s + p.amount, 0),
+    pending: payments.filter((p) => p.status !== "paid").reduce((s, p) => s + p.totalPayable, 0),
+    students: new Set(payments.map((p) => p.student?._id)).size,
+  };
+
+  const handleGenerate = async () => {
+    setGenLoading(true);
+    setGenError("");
+    setGenResult(null);
+    try {
+      const res = await fetch("http://localhost:5000/api/payments/generate-monthly", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(genForm),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setGenError(data.message || "Failed to generate fees");
+        setGenLoading(false);
+        return;
+      }
+      setGenResult(data);
+      fetchPayments();
+    } catch (err) {
+      setGenError("Server error. Please try again.");
+    } finally {
+      setGenLoading(false);
+    }
+  };
+
+  const closeGenModal = () => {
+    setGenModal(false);
+    setGenForm({ month: "", dueDate: "" });
+    setGenResult(null);
+    setGenError("");
+  };
+
+  return (
+    <Layout title="Rent Tracker">
+      <div className="space-y-6">
+        <PageBanner kind="rent" />
+
+        <div className="grid sm:grid-cols-3 gap-4">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <div className="bg-[#7DF9C1]/15 text-green-600 w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-3">
+              <MdCurrencyRupee />
+            </div>
+            <p className="text-gray-400 text-xs">Total Collected</p>
+            <p className="text-xl font-bold text-[#0F1F1C]">₹{totals.collected.toLocaleString("en-IN")}</p>
+          </div>
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <div className="bg-red-50 text-red-600 w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-3">
+              <MdWarning />
+            </div>
+            <p className="text-gray-400 text-xs">Total Pending (incl. late fees)</p>
+            <p className="text-xl font-bold text-[#0F1F1C]">₹{totals.pending.toLocaleString("en-IN")}</p>
+          </div>
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center justify-between">
+            <div>
+              <div className="bg-[#7DF9C1]/15 text-[#0E9F6E] w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-3">
+                <MdPeople />
+              </div>
+              <p className="text-gray-400 text-xs">Students Billed</p>
+              <p className="text-xl font-bold text-[#0F1F1C]">{totals.students}</p>
+            </div>
+            <button
+              onClick={() => setGenModal(true)}
+              className="bg-[#0F1F1C] hover:bg-[#16302B] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 h-fit"
+            >
+              <MdAdd /> Generate Fee
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex items-center gap-3">
+          {["all", "paid", "pending", "overdue"].map((s) => (
+            <button
+              key={s}
+              onClick={() => setFilterStatus(s)}
+              className={`px-4 py-1.5 rounded-full text-sm font-semibold capitalize transition-all ${
+                filterStatus === s ? "bg-[#0F1F1C] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>
+        )}
+
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          {loading ? (
+            <div className="text-center py-16 text-gray-400">
+              <div className="w-10 h-10 border-4 border-[#7DF9C1]/50 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+              Loading payments...
+            </div>
+          ) : filteredPayments.length === 0 ? (
+            <div className="text-center py-16 text-gray-400">
+              <MdCurrencyRupee className="text-5xl mx-auto mb-3 opacity-30" />
+              No payment records found. Click "Generate Fee" to create this month's fees.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 text-gray-500 text-xs uppercase">
+                  <tr>
+                    <th className="text-left px-5 py-3 font-semibold">Student</th>
+                    <th className="text-left px-5 py-3 font-semibold">Room</th>
+                    <th className="text-left px-5 py-3 font-semibold">Month</th>
+                    <th className="text-left px-5 py-3 font-semibold">Amount</th>
+                    <th className="text-left px-5 py-3 font-semibold">Late Fee</th>
+                    <th className="text-left px-5 py-3 font-semibold">Status</th>
+                    <th className="text-left px-5 py-3 font-semibold">Slip</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {filteredPayments.map((p) => {
+                    const displayStatus = getDisplayStatus(p);
+                    const cfg = statusConfig[displayStatus];
+                    return (
+                      <tr key={p._id} className="hover:bg-gray-50/50">
+                        <td className="px-5 py-3.5">
+                          <p className="font-semibold text-[#0F1F1C]">{p.student?.name || p.studentInfo?.name || "Deleted student"}</p>
+                          <p className="text-xs text-gray-400">{p.student?.email || p.studentInfo?.email}</p>
+                        </td>
+                        <td className="px-5 py-3.5 text-gray-600">{p.student?.roomNumber || "-"}</td>
+                        <td className="px-5 py-3.5 text-gray-600">{p.month}</td>
+                        <td className="px-5 py-3.5 text-gray-700 font-medium">₹{p.amount.toLocaleString("en-IN")}</td>
+                        <td className="px-5 py-3.5">
+                          {p.lateFee > 0 ? (
+                            <span className="text-red-500 font-medium">₹{p.lateFee.toLocaleString("en-IN")}</span>
+                          ) : (
+                            <span className="text-gray-300">—</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span className={`text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1 w-fit ${cfg.color}`}>
+                            {cfg.icon} {cfg.label}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {p.status === "paid" ? (
+                            <button
+                              onClick={() => openSlip(p, p.student)}
+                              className="text-xs font-bold bg-[#0F1F1C] text-white px-3 py-1.5 rounded-full hover:bg-[#16302B] transition-colors"
+                            >
+                              Slip
+                            </button>
+                          ) : (
+                            <span className="text-gray-300">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {genModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h2 className="font-bold text-[#0F1F1C]">Generate Monthly Fee</h2>
+              <button onClick={closeGenModal} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
+                <MdClose className="text-xl" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {genResult ? (
+                <div className="text-center py-4">
+                  <MdCheckCircle className="text-5xl text-green-500 mx-auto mb-3" />
+                  <p className="font-bold text-[#0F1F1C] mb-1">Fees Generated!</p>
+                  <p className="text-sm text-gray-500 mb-5">{genResult.message}</p>
+                  <button
+                    onClick={closeGenModal}
+                    className="w-full bg-[#0F1F1C] hover:bg-[#16302B] text-white font-semibold py-2.5 rounded-xl transition-colors text-sm"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="bg-[#7DF9C1]/15 border border-[#7DF9C1]/50 rounded-xl px-4 py-3 flex items-start gap-2 mb-5">
+                    <MdInfo className="text-[#0E9F6E] mt-0.5 flex-shrink-0" />
+                    <p className="text-xs text-[#0F5C3F]">
+                      This creates a fee record for every student who has a room allotted — using each student's own room rent automatically. Students already billed for this month are skipped.
+                    </p>
+                  </div>
+
+                  {genError && (
+                    <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">
+                      {genError}
+                    </div>
+                  )}
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Month Label</label>
+                  <input
+                    type="text"
+                    value={genForm.month}
+                    onChange={(e) => setGenForm({ ...genForm, month: e.target.value })}
+                    placeholder="e.g. November 2026"
+                    className="input-field text-sm mb-4"
+                  />
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Due Date</label>
+                  <div className="relative mb-6">
+                    <MdCalendarToday className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="date"
+                      value={genForm.dueDate}
+                      onChange={(e) => setGenForm({ ...genForm, dueDate: e.target.value })}
+                      className="input-field pl-10 text-sm"
+                    />
+                  </div>
+
+                  <button
+                    onClick={handleGenerate}
+                    disabled={genLoading || !genForm.month || !genForm.dueDate}
+                    className="w-full bg-[#0F1F1C] hover:bg-[#16302B] text-white font-semibold py-2.5 rounded-xl transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
+                    {genLoading ? (
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      "Generate for All Students"
+                    )}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+};
+
+export default RentTracker;
+
+
+
+=== rentSlip.js ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\utils\rentSlip.js
+const inr = (n) => Number(n || 0).toLocaleString("en-IN");
+const esc = (s) =>
+  String(s ?? "-").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtDateTime = (d) =>
+  d
+    ? new Date(d).toLocaleString("en-IN", {
+        day: "numeric", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: true,
+      })
+    : "-";
+
+// p = payment object, student = { name, roomNumber }
+export const openSlip = (p, student) => {
+  const total = p.totalPayable ?? Number(p.amount || 0) + Number(p.lateFee || 0);
+  const receiptNo = "HC-" + String(p._id || "").slice(-8).toUpperCase();
+  const hostel = p.hostelName || "Sunrise Student Hostel";
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Rent Slip ${esc(receiptNo)}</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;background:#F5F7F2;margin:0;padding:24px;color:#0F1F1C}
+.slip{max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb}
+.head{background:#0F1F1C;color:#fff;padding:24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{margin:0;font-size:22px;letter-spacing:-0.5px}.brand p{margin:3px 0 0;color:#7DF9C1;font-size:12px}
+.paid{background:#7DF9C1;color:#0F1F1C;font-weight:bold;font-size:12px;padding:6px 14px;border-radius:99px}
+.hostel{background:#16302B;color:#fff;padding:12px 24px;font-size:13px;display:flex;justify-content:space-between}
+.hostel b{color:#7DF9C1}
+.body{padding:24px}.stampwrap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}.stampnote{font-size:12px;color:#6b7280;max-width:240px;line-height:1.5}.stamp{transform:rotate(-12deg);opacity:.88;flex-shrink:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eef0ec;font-size:14px}
+.row span:first-child{color:#6b7280}.row span:last-child{font-weight:bold;text-align:right}
+.total{display:flex;justify-content:space-between;background:#7DF9C1;border-radius:12px;padding:16px;margin-top:18px;font-size:18px;font-weight:bold}
+.foot{text-align:center;color:#9ca3af;font-size:12px;padding:0 24px 24px}
+.btn{display:block;margin:20px auto 0;background:#0F1F1C;color:#fff;border:0;border-radius:99px;padding:12px 28px;font-weight:bold;cursor:pointer}
+@media print{body{background:#fff;padding:0}.btn{display:none}.slip{border:0}}
+</style></head><body><div class="slip">
+<div class="head">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="12" fill="#7DF9C1"/><path d="M12 22 L22 13 L32 22 V32 H25 V25 H19 V32 H12 Z" fill="#0F1F1C"/></svg>
+    <div><h1>HostelCloud</h1><p>Rent Payment Receipt</p></div>
+  </div>
+  <span class="paid">PAID</span>
+</div>
+<div class="hostel"><span>Hostel: <b>${esc(hostel)}</b></span><span>Paid to: <b>Warden, ${esc(hostel)}</b></span></div>
+<div class="body">
+<div class="row"><span>Receipt No.</span><span>${esc(receiptNo)}</span></div>
+<div class="row"><span>Student</span><span>${esc(student && student.name)}</span></div>
+<div class="row"><span>Room</span><span>${esc(student && student.roomNumber)}</span></div>
+<div class="row"><span>Rent for</span><span>${esc(p.month)}</span></div>
+<div class="row"><span>Due date</span><span>${esc(new Date(p.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }))}</span></div>
+<div class="row"><span>Rent amount</span><span>Rs. ${inr(p.amount)}</span></div>
+<div class="row"><span>Late fee</span><span>Rs. ${inr(p.lateFee)}</span></div>
+<div class="row"><span>Payment method</span><span>${esc(p.paymentMethod)}</span></div>
+<div class="row"><span>Transaction ID</span><span>${esc(p.transactionId)}</span></div>
+<div class="row"><span>Paid on (date and time)</span><span>${esc(fmtDateTime(p.paidDate))}</span></div>
+<div class="total"><span>Total paid</span><span>Rs. ${inr(total)}</span></div>
+<div class="stampwrap">
+  <div class="stampnote">Payment received and verified by the hostel office.<br>Receipt valid with the stamp shown here.</div>
+  <svg class="stamp" width="160" height="160" viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter>
+      <path id="arcTop" d="M 18,75 A 57,57 0 0 1 132,75"/>
+      <path id="arcBot" d="M 14,75 A 61,61 0 0 0 136,75"/>
+    </defs>
+    <g filter="url(#rough)" fill="none" stroke="#0F5C3F">
+      <circle cx="75" cy="75" r="71" stroke-width="3.5"/>
+      <circle cx="75" cy="75" r="64" stroke-width="1.2"/>
+      <circle cx="75" cy="75" r="42" stroke-width="1.6"/>
+      <g fill="#0F5C3F" stroke="none" font-family="Arial,Helvetica,sans-serif" font-weight="bold" text-anchor="middle">
+        <text font-size="10" letter-spacing="1"><textPath href="#arcTop" startOffset="50%">${esc(String(hostel).toUpperCase().slice(0, 26))}</textPath></text>
+        <text font-size="8.5" letter-spacing="1.5"><textPath href="#arcBot" startOffset="50%">HOSTELCLOUD &#8226; VERIFIED</textPath></text>
+        <text x="75" y="83" font-size="26" letter-spacing="1">PAID</text>
+        <text x="75" y="95" font-size="7.5">${esc(p.paidDate ? new Date(p.paidDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "-")}</text>
+        <text x="75" y="105" font-size="6">TXN ${esc(String(p.transactionId || "").slice(-10))}</text>
+      </g>
+    </g>
+  </svg>
+</div>
+</div>
+<div class="foot">Issued by HostelCloud on behalf of ${esc(hostel)}. This is a computer generated receipt (demo payment). No signature required.</div>
+</div><button class="btn" onclick="window.print()">Print / Save as PDF</button></body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) {
+    alert("Please allow pop-ups for this site to download the slip.");
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => w.print(), 500);
+};
+=== Layout/Sidebar student links ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\components\common\Sidebar.jsx
+import { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import {
+  MdMenu, MdClose, MdHome, MdDashboard, MdMeetingRoom, MdBookOnline,
+  MdPayment, MdReport, MdCampaign, MdPerson, MdLogout,
+  MdPeople, MdAssignment, MdAssessment, MdReceiptLong, MdNotifications, MdGroups, MdCelebration, MdApartment,
+} from "react-icons/md";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import Logo from "../landing/Logo";
+
+const menuConfig = {
+  student: [
+    { label: "Dashboard", icon: <MdDashboard />, link: "/student/dashboard" },
+    { label: "Browse Rooms", icon: <MdMeetingRoom />, link: "/student/rooms" },
+    { label: "My Bookings", icon: <MdBookOnline />, link: "/student/my-bookings" },
+    { label: "My Room", icon: <MdHome />, link: "/student/my-room" },
+    { label: "Rent Payment", icon: <MdPayment />, link: "/student/rent-payment" },
+    { label: "Complaints", icon: <MdReport />, link: "/student/complaint" },
+    { label: "Visitors", icon: <MdGroups />, link: "/student/my-visitors" },
+    { label: "Room Offers", icon: <MdMeetingRoom />, link: "/student/room-offers" },
+    { label: "Moments", icon: <MdCelebration />, link: "/student/moments" },
+    { label: "Notice Board", icon: <MdCampaign />, link: "/student/notice-board" },
+    { label: "Profile", icon: <MdPerson />, link: "/student/profile" },
+  ],
+  warden: [
+    { label: "Dashboard", icon: <MdDashboard />, link: "/warden/dashboard" },
+    { label: "Manage Rooms", icon: <MdMeetingRoom />, link: "/warden/manage-rooms" },
+    { label: "Booking Requests", icon: <MdBookOnline />, link: "/warden/booking-requests" },
+    { label: "Room Allotment", icon: <MdAssignment />, link: "/warden/room-allotment" },
+    { label: "Rent Tracker", icon: <MdReceiptLong />, link: "/warden/rent-tracker" },
+    { label: "Complaints", icon: <MdReport />, link: "/warden/complaints" },
+    { label: "Notice Board", icon: <MdCampaign />, link: "/warden/notice-board" },
+    { label: "Students", icon: <MdPeople />, link: "/warden/students" },
+    { label: "Visitors", icon: <MdGroups />, link: "/warden/visitors" },
+    { label: "Moments", icon: <MdCelebration />, link: "/warden/moments" },
+  ],
+  admin: [
+    { label: "Dashboard", icon: <MdDashboard />, link: "/admin/dashboard" },
+    { label: "Hostels", icon: <MdApartment />, link: "/admin/hostels" },
+    { label: "Students", icon: <MdPeople />, link: "/admin/students" },
+    { label: "Wardens", icon: <MdPeople />, link: "/admin/wardens" },
+    { label: "Rooms", icon: <MdMeetingRoom />, link: "/admin/rooms" },
+    { label: "Reports", icon: <MdAssessment />, link: "/admin/reports" },
+    { label: "Payments", icon: <MdReceiptLong />, link: "/admin/payments" },
+    { label: "Complaints", icon: <MdReport />, link: "/admin/complaints" },
+    { label: "Announcements", icon: <MdCampaign />, link: "/admin/announcements" },
+  ],
+};
+
+function Sidebar({ open, setOpen }) {
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const role = user?.role || "student";
+  const menu = menuConfig[role] || menuConfig.student;
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
+  return (
+    <>
+      {open && (
+        <div
+          className="fixed inset-0 bg-black/40 z-30 lg:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 h-screen w-64 bg-[#0F1F1C] text-white flex flex-col z-40 transition-transform duration-300 ${
+          open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
+      >
+        <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
+          <Logo size={34} theme="dark" showText={true} />
+          <button
+            onClick={() => setOpen(false)}
+            className="ml-auto lg:hidden text-white/50 hover:text-white"
+          >
+            <MdClose />
+          </button>
+        </div>
+        <p className="px-5 pt-3 pb-1 text-[11px] font-semibold text-[#7DF9C1]/70 uppercase tracking-wide">{role} Panel</p>
+
+        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
+          {menu.map((item) => {
+            const active = location.pathname === item.link;
+            return (
+              <Link
+=== App.jsx routes (rent) ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\App.jsx
+import RentPayment from './pages/student/RentPayment'
+import RentTracker from './pages/warden/RentTracker'
+<Route path="/student/rent-payment" element={<ProtectedRoute role="student"><RentPayment /></ProtectedRoute>} />
+<Route path="/warden/rent-tracker" element={<ProtectedRoute role="warden"><RentTracker /></ProtectedRoute>} />

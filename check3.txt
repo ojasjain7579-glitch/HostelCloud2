@@ -1,0 +1,5 @@
+﻿Backup bana: rooms_backup.json (91 rooms)
+FIX room 102 (hostel 6ac22d2e4c9887ee59f41840): occupied 1 -> 0, orphans hataye: 0
+Total rooms fix hue: 1
+OK       Ojas jain | room 605 | hostel 6ac22d2e4c9887ee59f41840
+OK       Virat | room 201 | hostel 6ac22d2e4c9887ee59f41840

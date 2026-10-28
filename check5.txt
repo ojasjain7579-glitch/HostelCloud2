@@ -1,0 +1,23 @@
+﻿src\components\common\GoogleButton.jsx:62: return () => s.removeEventListener("load", init);
+src\components\common\Navbar.jsx:41: return () => document.removeEventListener("mousedown", handleClickOutside);
+src\context\AuthContext.jsx:54: localStorage.removeItem("user");
+src\context\AuthContext.jsx:55: localStorage.removeItem("token");
+src\pages\admin\AdminHostels.jsx:75: const removeImage = async (h, img) => {
+src\pages\admin\AdminHostels.jsx:154: <button onClick={() => removeImage(editing, img)} className="absolute top-1 right-1 bg-white/90 text-[#FF6A3D] rounded-full p-1"><MdDelete /></button>
+src\pages\admin\ManageWardens.jsx:61: const remove = async (w) => {
+src\pages\admin\ManageWardens.jsx:62: if (!window.confirm(`Remove warden ${w.name}? They will no longer be able to log in.`)) return;
+src\pages\admin\ManageWardens.jsx:64: if (!res.ok) { const d = await res.json().catch(() => ({})); setError(d.message || "Could not remove"); }
+src\pages\admin\ManageWardens.jsx:93: <button onClick={() => remove(w)} className="text-[#FF6A3D] text-xl p-1" aria-label="Remove warden"><MdDelete /></button>
+src\pages\warden\ManageRooms.jsx:123: <p className="text-gray-500 text-sm">Create, edit and remove hostel rooms.</p>
+src\pages\warden\RoomPhotosModal.jsx:35: const remove = async (name) => {
+src\pages\warden\RoomPhotosModal.jsx:79: onClick={() => remove(name)}
+src\pages\warden\StudentList.jsx:4: import { MdMeetingRoom, MdPerson, MdEmail, MdPhone, MdPersonRemove, MdClose } from "react-icons/md";
+src\pages\warden\StudentList.jsx:36: const handleRemove = async () => {
+src\pages\warden\StudentList.jsx:40: const res = await fetch(`http://localhost:5000/api/rooms/remove-student/${confirmTarget.id}`, {
+src\pages\warden\StudentList.jsx:45: if (!res.ok) throw new Error(data.message || "Could not remove student");
+src\pages\warden\StudentList.jsx:51: setError(err.message || "Could not remove student.");
+src\pages\warden\StudentList.jsx:120: <MdPersonRemove /> Remove
+src\pages\warden\StudentList.jsx:135: <h2 className="font-bold text-gray-800">Remove Student</h2>
+src\pages\warden\StudentList.jsx:145: Remove <span className="font-semibold text-gray-800">{confirmTarget.name}</span> from Room{" "}
+src\pages\warden\StudentList.jsx:157: onClick={handleRemove}
+src\pages\warden\StudentList.jsx:161: {removing ? "Removing..." : "Remove"}

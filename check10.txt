@@ -1,0 +1,1086 @@
+﻿=== Hostel model ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\models\Hostel.js
+const mongoose = require("mongoose");
+
+const hostelSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, unique: true, trim: true },
+    type: { type: String, enum: ["boys", "girls", "coed"], default: "coed" },
+    city: { type: String, default: "", trim: true },
+    address: { type: String, default: "", trim: true },
+    description: { type: String, default: "", trim: true },
+    contactPhone: { type: String, default: "", trim: true },
+    isActive: { type: Boolean, default: true },
+    images: { type: [String], default: [] },
+    mapLink: { type: String, default: "", trim: true },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("Hostel", hostelSchema);
+=== Moment model ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\models\Moment.js
+const mongoose = require("mongoose");
+
+const momentSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    category: {
+      type: String,
+      enum: ["festival", "trip", "party", "other"],
+      default: "other",
+    },
+    images: { type: [String], default: [] },
+    postedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("Moment", momentSchema);
+=== hostelRoutes ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\routes\hostelRoutes.js
+const express = require("express");
+const { listHostels, getHostel } = require("../controllers/hostelController");
+
+const router = express.Router();
+
+router.get("/", listHostels);
+router.get("/:id", getHostel);
+
+module.exports = router;
+=== hostelController (public) ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\controllers\hostelController.js
+const mongoose = require("mongoose");
+const Hostel = require("../models/Hostel");
+const Room = require("../models/Room");
+
+// PUBLIC: list of active hostels with live bed / rent summary
+exports.listHostels = async (req, res) => {
+  try {
+    const hostels = await Hostel.find({ isActive: true }).sort({ createdAt: 1 }).lean();
+    const stats = await Room.aggregate([
+      { $match: { hostel: { $in: hostels.map((h) => h._id) } } },
+      {
+        $group: {
+          _id: "$hostel",
+          totalRooms: { $sum: 1 },
+          totalBeds: { $sum: "$capacity" },
+          freeBeds: { $sum: { $max: [0, { $subtract: ["$capacity", "$occupied"] }] } },
+          minRent: { $min: "$rent" },
+          maxRent: { $max: "$rent" },
+          cover: { $max: { $arrayElemAt: ["$images", 0] } },
+        },
+      },
+    ]);
+    const byId = {};
+    stats.forEach((s) => (byId[String(s._id)] = s));
+
+    res.json(
+      hostels.map((h) => {
+        const s = byId[String(h._id)] || {};
+        return {
+          _id: h._id,
+          name: h.name,
+          type: h.type,
+          city: h.city,
+          address: h.address,
+          description: h.description,
+          contactPhone: h.contactPhone,
+          totalRooms: s.totalRooms || 0,
+          totalBeds: s.totalBeds || 0,
+          freeBeds: s.freeBeds || 0,
+          minRent: s.minRent || 0,
+          maxRent: s.maxRent || 0,
+          cover: (h.images && h.images[0]) || s.cover || "",
+        };
+      })
+    );
+  } catch (err) {
+    res.status(500).json({ message: "Could not load hostels" });
+  }
+};
+
+// PUBLIC: one hostel + its rooms (students are never exposed)
+exports.getHostel = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ message: "Hostel not found" });
+    }
+    const hostel = await Hostel.findOne({ _id: id, isActive: true }).lean();
+    if (!hostel) return res.status(404).json({ message: "Hostel not found" });
+
+    const rooms = await Room.find({ hostel: id })
+      .select("-students")
+      .sort({ floor: 1, roomNumber: 1 })
+      .lean({ virtuals: true });
+
+    const summary = {
+      totalRooms: rooms.length,
+      totalBeds: rooms.reduce((a, r) => a + r.capacity, 0),
+      freeBeds: rooms.reduce((a, r) => a + Math.max(0, r.capacity - r.occupied), 0),
+      minRent: rooms.length ? Math.min(...rooms.map((r) => r.rent)) : 0,
+      maxRent: rooms.length ? Math.max(...rooms.map((r) => r.rent)) : 0,
+    };
+    res.json({ hostel, summary, rooms });
+  } catch (err) {
+    res.status(500).json({ message: "Could not load hostel" });
+  }
+};
+=== adminController hostels part ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\controllers\adminController.js
+const fs = require("fs");
+const path = require("path");
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const Hostel = require("../models/Hostel");
+const Room = require("../models/Room");
+const User = require("../models/User");
+const { HOSTELS_DIR } = require("../middleware/uploadHostel");
+
+const TYPES = ["boys", "girls", "coed"];
+const MAX_IMAGES = 6;
+const dropFiles = (files) => (files || []).forEach((f) => fs.unlink(f.path, () => {}));
+const relPath = (f) => `uploads/hostels/${f.filename}`;
+const validId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const listHostels = async (req, res) => {
+  try {
+    const hostels = await Hostel.find().sort({ createdAt: 1 }).lean();
+    const out = [];
+    for (const h of hostels) {
+      const [roomCount, studentCount, wardens] = await Promise.all([
+        Room.countDocuments({ hostel: h._id }),
+        User.countDocuments({ role: "student", hostel: h._id }),
+        User.find({ role: "warden", hostel: h._id }).select("name email").lean(),
+      ]);
+      out.push({ ...h, roomCount, studentCount, wardens });
+    }
+    res.json(out);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const createHostel = async (req, res) => {
+  try {
+    const { name, type, city, address, description, contactPhone, mapLink } = req.body;
+    if (!name || !name.trim()) { dropFiles(req.files); return res.status(400).json({ message: "Hostel name is required" }); }
+    if (type && !TYPES.includes(type)) { dropFiles(req.files); return res.status(400).json({ message: "Type must be boys, girls or coed" }); }
+    if (await Hostel.findOne({ name: name.trim() })) { dropFiles(req.files); return res.status(400).json({ message: "A hostel with this name already exists" }); }
+    const hostel = await Hostel.create({
+      name: name.trim(), type: type || "coed", city: city || "", address: address || "",
+      description: description || "", contactPhone: contactPhone || "", mapLink: mapLink || "",
+      images: (req.files || []).map(relPath),
+    });
+    res.status(201).json(hostel);
+  } catch (e) {
+    dropFiles(req.files);
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const updateHostel = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) { dropFiles(req.files); return res.status(404).json({ message: "Hostel not found" }); }
+    const hostel = await Hostel.findById(req.params.id);
+    if (!hostel) { dropFiles(req.files); return res.status(404).json({ message: "Hostel not found" }); }
+    const b = req.body;
+    if (b.type !== undefined && !TYPES.includes(b.type)) { dropFiles(req.files); return res.status(400).json({ message: "Type must be boys, girls or coed" }); }
+    if (b.name !== undefined) {
+      const nm = String(b.name).trim();
+      if (!nm) { dropFiles(req.files); return res.status(400).json({ message: "Hostel name cannot be empty" }); }
+      const dup = await Hostel.findOne({ name: nm, _id: { $ne: hostel._id } });
+      if (dup) { dropFiles(req.files); return res.status(400).json({ message: "A hostel with this name already exists" }); }
+      hostel.name = nm;
+    }
+    ["type", "city", "address", "description", "contactPhone", "mapLink"].forEach((k) => { if (b[k] !== undefined && k !== "type") hostel[k] = b[k]; });
+    if (b.type !== undefined) hostel.type = b.type;
+    if (b.isActive !== undefined) hostel.isActive = b.isActive === true || b.isActive === "true";
+    if (req.files && req.files.length) {
+      if (hostel.images.length + req.files.length > MAX_IMAGES) {
+        dropFiles(req.files);
+        return res.status(400).json({ message: `A hostel can have at most ${MAX_IMAGES} photos` });
+      }
+      req.files.forEach((f) => hostel.images.push(relPath(f)));
+    }
+    await hostel.save();
+    res.json(hostel);
+  } catch (e) {
+    dropFiles(req.files);
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const removeHostelImage = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(404).json({ message: "Hostel not found" });
+    const hostel = await Hostel.findById(req.params.id);
+    if (!hostel) return res.status(404).json({ message: "Hostel not found" });
+    const name = path.basename(req.params.filename);
+    const stored = hostel.images.find((i) => path.basename(i) === name);
+    if (!stored) return res.status(404).json({ message: "Photo not found" });
+    hostel.images = hostel.images.filter((i) => i !== stored);
+    await hostel.save();
+    fs.unlink(path.join(HOSTELS_DIR, name), () => {});
+    res.json(hostel);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const listWardens = async (req, res) => {
+  try {
+    const wardens = await User.find({ role: "warden" }).select("-password").populate("hostel", "name").sort({ createdAt: -1 });
+    res.json(wardens);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const createWarden = async (req, res) => {
+  try {
+    const { name, email, phone, password, hostelId } = req.body;
+    if (!name || !email || !password) return res.status(400).json({ message: "Name, email and password are required" });
+    if (String(password).length < 8) return res.status(400).json({ message: "Password must be at least 8 characters" });
+    if (!hostelId || !validId(hostelId) || !(await Hostel.findById(hostelId))) return res.status(400).json({ message: "Please choose a valid hostel" });
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) return res.status(400).json({ message: "Invalid email" });
+    const cleanPhone = String(phone || "").replace(/\D/g, "");
+    if (cleanPhone && !/^\d{10}$/.test(cleanPhone)) return res.status(400).json({ message: "Mobile number must be exactly 10 digits" });
+    if (await User.findOne({ email: cleanEmail })) return res.status(400).json({ message: "A user with this email already exists" });
+    if (cleanPhone && (await User.findOne({ phone: cleanPhone }))) return res.status(400).json({ message: "A user with this mobile number already exists" });
+    const w = await User.create({
+      name: String(name).trim(), email: cleanEmail, phone: cleanPhone,
+      password: await bcrypt.hash(password, 10), role: "warden", isVerified: true, hostel: hostelId,
+    });
+    res.status(201).json(await User.findById(w._id).select("-password").populate("hostel", "name"));
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const deleteWarden = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(404).json({ message: "Warden not found" });
+    const w = await User.findOne({ _id: req.params.id, role: "warden" });
+    if (!w) return res.status(404).json({ message: "Warden not found" });
+    await w.deleteOne();
+    res.json({ message: "Warden removed" });
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+module.exports = { listHostels, createHostel, updateHostel, removeHostelImage, listWardens, createWarden, deleteWarden };
+=== momentController ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\backend\src\controllers\momentController.js
+const fs = require("fs");
+const path = require("path");
+const Moment = require("../models/Moment");
+const User = require("../models/User");
+const { MOMENTS_DIR } = require("../middleware/momentsUpload");
+const { createNotification } = require("./notificationController");
+const { sameId, noHostel, staffIds, canManagePoster } = require("../services/hostelScope");
+
+const dropFiles = (files) => (files || []).forEach((f) => fs.unlink(f.path, () => {}));
+
+const createMoment = async (req, res) => {
+  try {
+    if (noHostel(req, res)) { dropFiles(req.files); return; }
+    const { title, category } = req.body;
+    if (!title || !title.trim()) {
+      dropFiles(req.files);
+      return res.status(400).json({ message: "Please give this moment a title" });
+    }
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ message: "Please upload at least one photo" });
+    }
+
+    const moment = await Moment.create({
+      title: title.trim(),
+      category: category || "other",
+      images: req.files.map((f) => f.filename),
+      postedBy: req.user._id,
+    });
+
+    const studentFilter = req.user.role === "admin" ? { role: "student" } : { role: "student", hostel: req.user.hostel };
+    const students = await User.find(studentFilter).select("_id");
+    await Promise.all(
+      students.map((s) =>
+        createNotification({
+          userId: s._id,
+          title: "New Moments posted",
+          message: title.trim(),
+          type: "general",
+          link: "/student/moments",
+        })
+      )
+    );
+
+    const populated = await moment.populate("postedBy", "name");
+    res.status(201).json(populated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getMoments = async (req, res) => {
+  try {
+    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    let filter = {};
+    if (req.user.role !== "admin") {
+      if (noHostel(req, res)) return;
+      filter = { postedBy: { $in: await staffIds(req.user.hostel) } };
+    }
+    const moments = await Moment.find(filter).populate("postedBy", "name").sort({ createdAt: -1 });
+    res.status(200).json(moments);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getMomentImage = async (req, res) => {
+  try {
+    const moment = await Moment.findById(req.params.id);
+    if (!moment) return res.status(404).json({ message: "Moment not found" });
+
+    // If the request is authenticated, make sure the moment belongs to the user's hostel
+    if (req.user && req.user.role !== "admin") {
+      const poster = await User.findById(moment.postedBy).select("hostel role");
+      const allowed = poster && (poster.role === "admin" || sameId(poster.hostel, req.user.hostel));
+      if (!allowed) return res.status(403).json({ message: "This moment belongs to a different hostel" });
+    }
+
+    const index = Number(req.params.index);
+    const filename = moment.images[index];
+    if (!filename) return res.status(404).json({ message: "Image not found" });
+    const filePath = path.join(MOMENTS_DIR, path.basename(filename));
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ message: "Image file is missing on the server" });
+    }
+    res.sendFile(filePath);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const deleteMoment = async (req, res) => {
+  try {
+    const moment = await Moment.findById(req.params.id);
+    if (!moment) return res.status(404).json({ message: "Moment not found" });
+    if (!(await canManagePoster(req, moment.postedBy))) {
+      return res.status(403).json({ message: "This moment belongs to a different hostel" });
+    }
+    moment.images.forEach((filename) => {
+      const filePath = path.join(MOMENTS_DIR, path.basename(filename));
+      fs.unlink(filePath, () => {});
+=== HostelPage.jsx ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\HostelPage.jsx
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { MdArrowBack, MdLocationOn, MdPhone, MdBed, MdApartment, MdLayers } from "react-icons/md";
+import { imgUrl, TYPE_META } from "../components/landing/HostelsSection";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const INK = "#0F1F1C";
+const H = { fontFamily: "'Bricolage Grotesque', sans-serif" };
+const HAND = { fontFamily: "'Caveat', cursive" };
+const sticker = { border: `3px solid ${INK}`, boxShadow: `5px 5px 0 ${INK}` };
+const ROOM_TYPES = [
+  ["all", "All"],
+  ["single", "Single"],
+  ["double", "Double"],
+  ["triple", "Triple"],
+  ["four", "4-sharing"],
+];
+const money = (n) => `â‚¹${Number(n || 0).toLocaleString("en-IN")}`;
+
+export default function HostelPage() {
+  const { id } = useParams();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  useEffect(() => {
+    setLoading(true);
+    fetch(`${API_URL}/api/hostels/${id}`)
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.message || "Hostel not found");
+        return j;
+      })
+      .then(setData)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  if (loading) return <div className="min-h-screen bg-[#F5F7F2] flex items-center justify-center text-[#0F1F1C]/60">Loading...</div>;
+  if (error || !data)
+    return (
+      <div className="min-h-screen bg-[#F5F7F2] flex flex-col items-center justify-center gap-4">
+        <p className="text-[#FF6A3D] font-bold">{error || "Hostel not found"}</p>
+        <Link to="/" className="btn-primary">Back to home</Link>
+      </div>
+    );
+
+  const { hostel, summary, rooms } = data;
+  const t = TYPE_META[hostel.type] || TYPE_META.coed;
+  const shown = filter === "all" ? rooms : rooms.filter((r) => r.type === filter);
+
+  return (
+    <div className="min-h-screen bg-[#F5F7F2] text-[#0F1F1C]">
+      <header className="bg-[#0F1F1C] text-white">
+        <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2 font-extrabold" style={H}>
+            <MdArrowBack /> HostelCloud
+          </Link>
+          <div className="flex gap-3">
+            <Link to={`/login?hostel=${hostel._id}`} className="px-4 py-2 rounded-full font-bold text-sm border-2 border-white/30 hover:bg-white/10">Log in</Link>
+            <Link to={`/register?hostel=${hostel._id}`} className="px-4 py-2 rounded-full font-extrabold text-sm bg-[#7DF9C1] text-[#0F1F1C]">Sign up</Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-5 py-10">
+        <div className="bg-white rounded-2xl p-6 md:p-8" style={sticker}>
+          <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold" style={{ background: t.bg, border: `2px solid ${INK}` }}>
+            {t.label} hostel
+          </span>
+          <h1 className="mt-3 text-3xl md:text-5xl font-extrabold" style={H}>{hostel.name}</h1>
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-[#0F1F1C]/70">
+            {(hostel.city || hostel.address) && (
+              <span className="flex items-center gap-1"><MdLocationOn /> {[hostel.city, hostel.address].filter(Boolean).join(", ")}</span>
+            )}
+            {hostel.contactPhone && <span className="flex items-center gap-1"><MdPhone /> {hostel.contactPhone}</span>}
+          </div>
+          {hostel.description && <p className="mt-4 text-[#0F1F1C]/70 max-w-2xl">{hostel.description}</p>}
+
+          <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              ["Rooms", summary.totalRooms],
+              ["Free beds", summary.freeBeds],
+              ["Rent from", money(summary.minRent)],
+              ["Rent up to", money(summary.maxRent)],
+            ].map(([l, v]) => (
+              <div key={l} className="rounded-xl bg-[#F5F7F2] p-4 text-center" style={{ border: `2px solid ${INK}` }}>
+                <div className="text-2xl font-extrabold" style={H}>{v}</div>
+                <div className="text-xs font-bold text-[#0F1F1C]/60">{l}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to={`/register?hostel=${hostel._id}`} className="px-6 py-3 rounded-full font-extrabold bg-[#FFC93C]" style={{ border: `3px solid ${INK}`, boxShadow: `3px 3px 0 ${INK}` }}>
+              Sign up for this hostel
+            </Link>
+            <Link to={`/login?hostel=${hostel._id}`} className="px-6 py-3 rounded-full font-extrabold bg-white" style={{ border: `3px solid ${INK}`, boxShadow: `3px 3px 0 ${INK}` }}>
+              Log in
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-12">
+          <p className="text-3xl text-[#FF6A3D]" style={HAND}>rooms</p>
+          <h2 className="text-3xl font-extrabold" style={H}>Rooms &amp; availability</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {ROOM_TYPES.map(([k, l]) => (
+              <button
+                key={k}
+                onClick={() => setFilter(k)}
+                className={`px-4 py-2 rounded-full text-sm font-extrabold ${filter === k ? "bg-[#0F1F1C] text-[#7DF9C1]" : "bg-white text-[#0F1F1C]"}`}
+                style={{ border: `2px solid ${INK}` }}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+
+          {shown.length === 0 && <p className="mt-8 text-[#0F1F1C]/60">Is type ke rooms nahi hain.</p>}
+
+          <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {shown.map((r) => {
+              const free = Math.max(0, r.capacity - r.occupied);
+              return (
+                <div key={r._id} className="bg-white rounded-2xl overflow-hidden" style={{ border: `3px solid ${INK}`, boxShadow: `4px 4px 0 ${INK}` }}>
+                  <div className="h-36 bg-[#16302B] flex items-center justify-center">
+                    {r.images && r.images[0] ? (
+                      <img src={imgUrl(r.images[0])} alt={`Room ${r.roomNumber}`} className="w-full h-full object-cover" />
+                    ) : (
+                      <MdApartment className="text-[#7DF9C1]/70" size={44} />
+                    )}
+                  </div>
+                  <div className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="text-xl font-extrabold" style={H}>Room {r.roomNumber}</div>
+                        <div className="text-xs text-[#0F1F1C]/60 flex items-center gap-1"><MdLayers /> Floor {r.floor} Â· {r.type}</div>
+                      </div>
+                      <div className="text-right font-extrabold">{money(r.rent)}<span className="text-xs font-bold text-[#0F1F1C]/50">/mo</span></div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between">
+                      <span className="flex items-center gap-1 text-sm font-bold"><MdBed /> {r.capacity - free}/{r.capacity} occupied</span>
+                      <span
+                        className="px-3 py-1 rounded-full text-xs font-extrabold"
+                        style={{ background: free ? "#7DF9C1" : "#FF9A7A", border: `2px solid ${INK}` }}
+                      >
+                        {free ? `${free} free` : "Full"}
+                      </span>
+                    </div>
+                    {r.facilities && r.facilities.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1">
+                        {r.facilities.slice(0, 4).map((f) => (
+                          <span key={f} className="px-2 py-0.5 rounded-full bg-[#F5F7F2] text-xs font-bold text-[#0F1F1C]/70">{f}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+=== AdminHostels.jsx ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\admin\AdminHostels.jsx
+import { useEffect, useState } from "react";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import { imgUrl } from "../../components/landing/HostelsSection";
+import { MdAdd, MdEdit, MdClose, MdApartment, MdDelete, MdPeople, MdMeetingRoom, MdSupervisorAccount } from "react-icons/md";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const MAX = 6;
+const EMPTY = { name: "", type: "coed", city: "", address: "", description: "", contactPhone: "", mapLink: "" };
+
+export default function AdminHostels() {
+  const { token } = useAuth();
+  const [hostels, setHostels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [modal, setModal] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(EMPTY);
+  const [files, setFiles] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [formErr, setFormErr] = useState("");
+
+  const auth = { Authorization: `Bearer ${token}` };
+
+  const load = async () => {
+    try {
+      const res = await fetch(`${API}/api/admin/hostels`, { headers: auth, cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) setError((data && data.message) || "Could not load hostels");
+      else setError("");
+      setHostels(res.ok && Array.isArray(data) ? data : []);
+    } catch (e) {
+      setError("Server not reachable");
+    }
+    setLoading(false);
+  };
+  useEffect(() => { load(); }, []);
+
+  const openAdd = () => { setEditing(null); setForm(EMPTY); setFiles([]); setFormErr(""); setModal(true); };
+  const openEdit = (h) => {
+    setEditing(h);
+    setForm({ name: h.name || "", type: h.type || "coed", city: h.city || "", address: h.address || "", description: h.description || "", contactPhone: h.contactPhone || "", mapLink: h.mapLink || "" });
+    setFiles([]); setFormErr(""); setModal(true);
+  };
+
+  const existing = editing ? (editing.images || []).length : 0;
+
+  const save = async () => {
+    setFormErr("");
+    if (!form.name.trim()) return setFormErr("Hostel name is required");
+    if (existing + files.length > MAX) return setFormErr(`At most ${MAX} photos allowed (you have ${existing} already)`);
+    setSaving(true);
+    try {
+      const fd = new FormData();
+      Object.entries(form).forEach(([k, v]) => fd.append(k, v));
+      files.forEach((f) => fd.append("images", f));
+      const res = await fetch(`${API}/api/admin/hostels${editing ? "/" + editing._id : ""}`, {
+        method: editing ? "PUT" : "POST", headers: auth, body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Could not save");
+      setModal(false);
+      await load();
+    } catch (e) { setFormErr(e.message); }
+    setSaving(false);
+  };
+
+  const toggleActive = async (h) => {
+    const fd = new FormData();
+    fd.append("isActive", String(!h.isActive));
+    await fetch(`${API}/api/admin/hostels/${h._id}`, { method: "PUT", headers: auth, body: fd });
+    load();
+  };
+
+  const removeImage = async (h, img) => {
+    if (!window.confirm("Delete this photo?")) return;
+    const name = img.split("/").pop();
+    const res = await fetch(`${API}/api/admin/hostels/${h._id}/images/${encodeURIComponent(name)}`, { method: "DELETE", headers: auth });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data) setEditing(data);
+    load();
+  };
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  return (
+    <Layout title="Hostels">
+      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+        <div>
+          <h2 className="text-2xl font-extrabold text-[#0F1F1C]">All hostels</h2>
+          <p className="text-sm text-gray-500">Create hostels and manage their details and photos.</p>
+        </div>
+        <button onClick={openAdd} className="btn-primary flex items-center gap-2"><MdAdd /> Add hostel</button>
+      </div>
+
+      {loading && <p className="text-gray-500">Loading...</p>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">{error}</div>}
+      {!loading && !error && hostels.length === 0 && <p className="text-gray-500">No hostels yet. Add your first hostel.</p>}
+
+      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {hostels.map((h) => (
+          <div key={h._id} className="card p-0 overflow-hidden">
+            <div className="h-40 bg-[#16302B] flex items-center justify-center">
+              {h.images && h.images[0] ? <img src={imgUrl(h.images[0])} alt={h.name} className="w-full h-full object-cover" /> : <MdApartment className="text-[#7DF9C1]" size={56} />}
+            </div>
+            <div className="p-5">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-lg font-extrabold text-[#0F1F1C]">{h.name}</h3>
+                <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${h.isActive ? "bg-[#7DF9C1] text-[#0F1F1C]" : "bg-gray-200 text-gray-600"}`}>{h.isActive ? "Active" : "Hidden"}</span>
+              </div>
+              <p className="text-sm text-gray-500 mt-1 capitalize">{h.type}{h.city ? ` Â· ${h.city}` : ""}</p>
+              <div className="grid grid-cols-3 gap-2 mt-4 text-center text-xs font-bold text-[#0F1F1C]">
+                <div className="bg-[#F5F7F2] rounded-xl p-2"><MdMeetingRoom className="mx-auto text-lg" />{h.roomCount} rooms</div>
+                <div className="bg-[#F5F7F2] rounded-xl p-2"><MdPeople className="mx-auto text-lg" />{h.studentCount} students</div>
+                <div className="bg-[#F5F7F2] rounded-xl p-2"><MdSupervisorAccount className="mx-auto text-lg" />{(h.wardens || []).length} wardens</div>
+              </div>
+              <div className="flex gap-2 mt-4">
+                <button onClick={() => openEdit(h)} className="flex-1 flex items-center justify-center gap-1.5 text-sm font-bold bg-[#0F1F1C] text-white py-2 rounded-full"><MdEdit /> Edit</button>
+                <button onClick={() => toggleActive(h)} className="flex-1 text-sm font-bold border-2 border-[#0F1F1C] text-[#0F1F1C] py-2 rounded-full">{h.isActive ? "Hide" : "Show"}</button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {modal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setModal(false)}>
+          <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-extrabold text-[#0F1F1C]">{editing ? "Edit hostel" : "Add hostel"}</h3>
+              <button onClick={() => setModal(false)} className="text-gray-400 hover:text-gray-700 text-xl"><MdClose /></button>
+            </div>
+            {formErr && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">{formErr}</div>}
+            <div className="space-y-3">
+              <input className="input-field" placeholder="Hostel name *" value={form.name} onChange={set("name")} />
+              <select className="input-field" value={form.type} onChange={set("type")}>
+                <option value="boys">Boys hostel</option>
+                <option value="girls">Girls hostel</option>
+                <option value="coed">Co-ed hostel</option>
+              </select>
+              <input className="input-field" placeholder="City" value={form.city} onChange={set("city")} />
+              <input className="input-field" placeholder="Address" value={form.address} onChange={set("address")} />
+              <input className="input-field" placeholder="Contact phone" value={form.contactPhone} onChange={set("contactPhone")} />
+              <input className="input-field" placeholder="Google Maps link (optional)" value={form.mapLink} onChange={set("mapLink")} />
+              <textarea className="input-field" rows={3} placeholder="Description" value={form.description} onChange={set("description")} />
+
+              {editing && existing > 0 && (
+                <div>
+                  <p className="text-sm font-bold text-[#0F1F1C] mb-2">Current photos ({existing}/{MAX}). First one is the cover.</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {editing.images.map((img) => (
+                      <div key={img} className="relative">
+                        <img src={imgUrl(img)} alt="" className="h-20 w-full object-cover rounded-xl" />
+                        <button onClick={() => removeImage(editing, img)} className="absolute top-1 right-1 bg-white/90 text-[#FF6A3D] rounded-full p-1"><MdDelete /></button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <p className="text-sm font-bold text-[#0F1F1C] mb-1">Add photos (JPG/PNG/WebP, max 3 MB each)</p>
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} className="text-sm" />
+                {files.length > 0 && <p className="text-xs text-gray-500 mt-1">{files.length} new photo(s) selected</p>}
+              </div>
+            </div>
+            <button onClick={save} disabled={saving} className="btn-primary w-full mt-5 disabled:opacity-60">{saving ? "Saving..." : editing ? "Save changes" : "Create hostel"}</button>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+}
+=== ComplaintPage.jsx ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\student\ComplaintPage.jsx
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import {
+  MdReport, MdAdd, MdClose, MdCheckCircle, MdPending, MdBuild,
+  MdInfo, MdCalendarToday, MdBolt, MdWater, MdCleaningServices,
+  MdChair, MdWifi, MdMeetingRoom, MdRestaurant, MdHandyman, MdHelp,
+} from "react-icons/md";
+
+const categoryIcons = {
+  Electrical: <MdBolt />,
+  Plumbing: <MdWater />,
+  Cleaning: <MdCleaningServices />,
+  Furniture: <MdChair />,
+  WiFi: <MdWifi />,
+  Room: <MdMeetingRoom />,
+  Mess: <MdRestaurant />,
+  Maintenance: <MdHandyman />,
+  Other: <MdHelp />,
+};
+
+const ComplaintPage = () => {
+  const { token } = useAuth();
+  const [complaints, setComplaints] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [form, setForm] = useState({ category: "", title: "", description: "" });
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+
+  useEffect(() => {
+    fetchComplaints();
+  }, []);
+
+  const fetchComplaints = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/complaints/my", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok) setError((data && data.message) || "Could not load complaints.");
+      setComplaints(res.ok && Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError("Could not load complaints.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statusConfig = {
+    pending: { color: "bg-yellow-100 text-yellow-700", icon: <MdPending />, label: "Pending" },
+    "in-progress": { color: "bg-blue-100 text-blue-700", icon: <MdBuild />, label: "In Progress" },
+    resolved: { color: "bg-green-100 text-green-700", icon: <MdCheckCircle />, label: "Resolved" },
+  };
+
+  const handleSubmit = async () => {
+    setSubmitLoading(true);
+    setSubmitError("");
+    try {
+      const res = await fetch("http://localhost:5000/api/complaints", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.message || "Could not submit complaint");
+        setSubmitLoading(false);
+        return;
+      }
+      setSubmitSuccess(true);
+      fetchComplaints();
+      setTimeout(() => {
+        setModalOpen(false);
+        setSubmitSuccess(false);
+        setForm({ category: "", title: "", description: "" });
+      }, 1500);
+    } catch (err) {
+      setSubmitError("Server error. Please try again.");
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
+
+  return (
+    <Layout title="Complaints">
+      <div className="space-y-6">
+
+        <div className="flex items-center justify-between">
+          <p className="text-gray-500 text-sm">Track and manage your hostel complaints</p>
+          <button
+            onClick={() => setModalOpen(true)}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
+          >
+            <MdAdd /> New Complaint
+          </button>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>
+        )}
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-400">
+            <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4" />
+            Loading complaints...
+          </div>
+        ) : complaints.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 text-center py-20">
+            <MdReport className="text-6xl text-gray-200 mx-auto mb-4" />
+            <p className="font-bold text-gray-700 text-lg mb-1">No Complaints Yet</p>
+            <p className="text-gray-400 text-sm">Click "New Complaint" to report an issue.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {complaints.map((c) => {
+              const cfg = statusConfig[c.status];
+              return (
+                <div key={c._id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl">
+                        {categoryIcons[c.category] || <MdHelp />}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-gray-800">{c.title}</p>
+                        <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
+                          <span className="font-medium">{c.category}</span>
+                          <span>&middot;</span>
+                          <MdCalendarToday className="text-xs" />
+                          {new Date(c.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${cfg.color}`}>
+                      {cfg.icon} {cfg.label}
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-gray-600 mb-3">{c.description}</p>
+
+                  {c.wardenNote && (
+                    <div className="bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 flex items-start gap-2">
+                      <MdInfo className="text-blue-500 mt-0.5 flex-shrink-0 text-sm" />
+                      <span className="text-xs text-blue-700"><span className="font-semibold">Warden Note:</span> {c.wardenNote}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {modalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h2 className="font-bold text-gray-800">File a Complaint</h2>
+              <button
+                onClick={() => setModalOpen(false)}
+                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg"
+              >
+                <MdClose className="text-xl" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {submitSuccess ? (
+                <div className="text-center py-6">
+                  <MdCheckCircle className="text-5xl text-green-500 mx-auto mb-3" />
+                  <p className="font-bold text-gray-800">Complaint Submitted!</p>
+                  <p className="text-sm text-gray-500 mt-1">Warden will review it soon.</p>
+                </div>
+              ) : (
+                <>
+                  {submitError && (
+                    <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">
+                      {submitError}
+                    </div>
+                  )}
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Category</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="input-field text-sm mb-4"
+                  >
+                    <option value="">Select category</option>
+                    {Object.keys(categoryIcons).map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Title</label>
+                  <input
+                    type="text"
+                    value={form.title}
+                    onChange={(e) => setForm({ ...form, title: e.target.value })}
+                    placeholder="Brief summary of the issue"
+                    className="input-field text-sm mb-4"
+                  />
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Description</label>
+                  <textarea
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    rows={4}
+                    placeholder="Describe the issue in detail..."
+                    className="input-field text-sm resize-none mb-5"
+                  />
+
+                  <button
+                    onClick={handleSubmit}
+                    disabled={submitLoading || !form.category || !form.title || !form.description}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
+                    {submitLoading ? (
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      "Submit Complaint"
+                    )}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+};
+
+export default ComplaintPage;
+=== MyVisitors.jsx ===
+FILE: C:\Users\hp\OneDrive\Desktop\HostelCloud\frontend\src\pages\student\MyVisitors.jsx
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+
+const empty = { visitorName: "", visitorPhone: "", relation: "Parent", visitDate: "", visitTime: "", purpose: "" };
+
+const colors = {
+  pending: "bg-yellow-100 text-yellow-700",
+  approved: "bg-green-100 text-green-700",
+  rejected: "bg-red-100 text-red-600",
+};
+
+const MyVisitors = () => {
+  const { token } = useAuth();
+  const [visitors, setVisitors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState(empty);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const load = async () => {
+    try {
+      const res = await fetch("http://localhost:5000/api/visitors/my", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok) setVisitors(data);
+    } catch (err) {}
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const submit = async () => {
+    setError("");
+    setSuccess("");
+    if (!form.visitorName.trim() || !form.visitDate) {
+      setError("Visitor name and visit date are required");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/visitors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || "Could not send request");
+      } else {
+        setSuccess("Visitor request sent to warden");
+        setForm(empty);
+        load();
+      }
+    } catch (err) {
+      setError("Server error. Please try again.");
+    }
+    setSubmitting(false);
+  };
+
+  return (
+    <Layout title="My Visitors">
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+          <h3 className="font-bold text-gray-800 mb-4">Add a visitor</h3>
+          {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-3">{error}</div>}
+          {success && <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-xl px-4 py-3 mb-3">{success}</div>}
+          <div className="space-y-3">
+            <input className="input-field text-sm" placeholder="Visitor name *" value={form.visitorName} onChange={set("visitorName")} />
+            <input className="input-field text-sm" placeholder="Visitor phone" value={form.visitorPhone} onChange={set("visitorPhone")} />
+            <select className="input-field text-sm" value={form.relation} onChange={set("relation")}>
+              {["Parent", "Sibling", "Relative", "Friend", "Guardian", "Other"].map((r) => <option key={r}>{r}</option>)}
+            </select>
+            <div className="grid grid-cols-2 gap-3">
+              <input type="date" className="input-field text-sm" value={form.visitDate} onChange={set("visitDate")} />
+              <input type="time" className="input-field text-sm" value={form.visitTime} onChange={set("visitTime")} />
+            </div>
+            <textarea rows={2} className="input-field text-sm resize-none" placeholder="Purpose of visit" value={form.purpose} onChange={set("purpose")} />
+            <button
+              onClick={submit}
+              disabled={submitting}
+              className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm disabled:opacity-60"
+            >
+              {submitting ? "Sending..." : "Send Request"}
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="font-bold text-gray-800">Your visitor requests</h3>
+          {loading ? (
+            <p className="text-gray-400 text-sm">Loading...</p>
+          ) : visitors.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-gray-100 text-center py-12 text-gray-400 text-sm">No visitor requests yet.</div>
+          ) : (
+            visitors.map((v) => (
+              <div key={v._id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-gray-800">{v.visitorName} <span className="text-xs font-normal text-gray-400">({v.relation})</span></p>
+                  <span className={`text-xs font-semibold px-3 py-1 rounded-full capitalize ${colors[v.status]}`}>{v.status}</span>
+                </div>
+                <p className="text-xs text-gray-500 mt-1">{new Date(v.visitDate).toLocaleDateString("en-IN")} {v.visitTime}</p>
+                {v.wardenNote && <p className="text-xs text-gray-500 mt-2"><span className="font-semibold">Warden note:</span> {v.wardenNote}</p>}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </Layout>
+  );
+};
+
+export default MyVisitors;

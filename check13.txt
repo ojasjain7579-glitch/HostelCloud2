@@ -1,0 +1,899 @@
+﻿=== hostelScope.js ===
+const User = require("../models/User");
+
+const sameId = (a, b) => !!a && !!b && String(a._id || a) === String(b._id || b);
+
+// admin: all hostels (or ?hostel=); others: own hostel only
+const hostelFilter = (req) => {
+  if (req.user.role === "admin") return req.query.hostel ? { hostel: req.query.hostel } : {};
+  return { hostel: req.user.hostel };
+};
+
+const canManage = (req, doc) => req.user.role === "admin" || sameId(doc.hostel, req.user.hostel);
+
+const noHostel = (req, res) => {
+  if (req.user.role !== "admin" && !req.user.hostel) {
+    res.status(403).json({ message: "Your account is not linked to a hostel. Please contact the admin." });
+    return true;
+  }
+  return false;
+};
+
+// Staff whose posts a hostel can see: its own wardens + admins (admin posts are global)
+const staffIds = (hostelId) => User.distinct("_id", { $or: [{ hostel: hostelId, role: "warden" }, { role: "admin" }] });
+
+// May this user manage something posted by posterId? (admin: yes; warden: only own hostel's warden posts)
+const canManagePoster = async (req, posterId) => {
+  if (req.user.role === "admin") return true;
+  const poster = await User.findById(posterId).select("hostel role");
+  return !!poster && poster.role === "warden" && sameId(poster.hostel, req.user.hostel);
+};
+
+module.exports = { sameId, hostelFilter, canManage, noHostel, staffIds, canManagePoster };
+=== Notice model ===
+const mongoose = require("mongoose");
+
+const noticeSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    message: { type: String, required: true },
+    postedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    priority: {
+      type: String,
+      enum: ["info", "important", "urgent"],
+      default: "info",
+    },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("Notice", noticeSchema);
+=== noticeController ===
+const Notice = require("../models/Notice");
+const User = require("../models/User");
+const { createNotification } = require("./notificationController");
+const { noHostel, staffIds, canManagePoster } = require("../services/hostelScope");
+
+const createNotice = async (req, res) => {
+  try {
+    if (noHostel(req, res)) return;
+    const { title, message, priority } = req.body;
+    if (!title || !message) {
+      return res.status(400).json({ message: "Title and message are required" });
+    }
+
+    const notice = await Notice.create({
+      title,
+      message,
+      priority: priority || "info",
+      postedBy: req.user._id,
+    });
+
+    // Warden: only students of own hostel. Admin: everyone.
+    const studentFilter = req.user.role === "admin" ? { role: "student" } : { role: "student", hostel: req.user.hostel };
+    const students = await User.find(studentFilter).select("_id");
+    await Promise.all(
+      students.map((s) =>
+        createNotification({
+          userId: s._id,
+          title: "New Notice",
+          message: title,
+          type: "notice",
+          link: "/student/notice-board",
+        })
+      )
+    );
+
+    const populated = await notice.populate("postedBy", "name");
+    res.status(201).json(populated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getNotices = async (req, res) => {
+  try {
+    if (!req.user) return res.status(401).json({ message: "Not authorized" });
+    let filter = {};
+    if (req.user.role !== "admin") {
+      if (noHostel(req, res)) return;
+      filter = { postedBy: { $in: await staffIds(req.user.hostel) } };
+    }
+    const notices = await Notice.find(filter).populate("postedBy", "name").sort({ createdAt: -1 });
+    res.status(200).json(notices);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const deleteNotice = async (req, res) => {
+  try {
+    const notice = await Notice.findById(req.params.id);
+    if (!notice) return res.status(404).json({ message: "Notice not found" });
+    if (!(await canManagePoster(req, notice.postedBy))) {
+      return res.status(403).json({ message: "This notice belongs to a different hostel" });
+    }
+    await notice.deleteOne();
+    res.status(200).json({ message: "Notice deleted" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { createNotice, getNotices, deleteNotice };
+=== index.css ===
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --hc-ink: #0F1F1C;
+  --hc-ink-soft: #16302B;
+  --hc-mint: #7DF9C1;
+  --hc-yellow: #FFC93C;
+  --hc-coral: #FF6A3D;
+  --hc-cream: #F5F7F2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+@layer components {
+  .input-field {
+    @apply w-full border border-gray-300 rounded-xl py-2.5 px-3.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#7DF9C1] focus:border-transparent transition-all;
+  }
+
+  .btn-primary {
+    @apply bg-[#0F1F1C] hover:bg-[#16302B] text-white font-bold py-3 px-6 rounded-full transition-colors shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-accent {
+    @apply bg-[#7DF9C1] hover:brightness-95 text-[#0F1F1C] font-bold py-3 px-6 rounded-full transition-all shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .card {
+    @apply bg-white rounded-2xl border border-gray-200 shadow-sm p-6 transition-shadow duration-200 hover:shadow-md;
+  }
+
+  .stat-pop {
+    @apply transition-transform duration-200 hover:-translate-y-1;
+  }
+}
+
+/* ---- Landing page fonts (big, bold, tight Inter) ---- */
+.font-display {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.font-accent {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.hc-gradient-text {
+  background: linear-gradient(90deg, #7DF9C1 0%, #FFC93C 50%, #FF6A3D 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---- Landing page motion ---- */
+@keyframes hc-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hc-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.hc-hero-in {
+  animation: hc-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hc-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: hc-marquee 30s linear infinite;
+}
+
+.hc-pop-in {
+  animation: hc-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hc-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes hc-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(125, 249, 193, 0.5); }
+  50% { box-shadow: 0 0 0 6px rgba(125, 249, 193, 0); }
+}
+.hc-float {
+  animation: hc-float 3s ease-in-out infinite;
+}
+.hc-glow {
+  animation: hc-glow 2s ease-in-out infinite;
+}
+.hc-tilt-card {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.hc-tilt-card:hover {
+  transform: translateY(-6px) rotate(-0.5deg) scale(1.015);
+  box-shadow: 0 16px 32px -12px rgba(15, 31, 28, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-marquee-track { animation: none; }
+  .hc-hero-in { animation: none; }
+}
+
+/* ---- Neo-brutalist sticker system (shared across dashboard pages) ---- */
+.hcH-d { font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; }
+.hcH-h { font-family: 'Caveat', 'Comic Sans MS', cursive; }
+.hcH-body { font-family: 'DM Sans', 'Inter', system-ui, sans-serif; }
+
+@keyframes hcH-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes hcH-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes hcH-blob { 0%, 100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-24px) scale(1.14); } }
+@keyframes hcH-glow { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
+@keyframes hcH-pulse { 0% { box-shadow: 0 0 0 0 rgba(125,249,193,.55); } 100% { box-shadow: 0 0 0 16px rgba(125,249,193,0); } }
+@keyframes hcH-pop { from { opacity: 0; transform: scale(.96) translateY(10px); } to { opacity: 1; transform: none; } }
+
+.hcH-rise { animation: hcH-rise .8s cubic-bezier(.16,1,.3,1) both; }
+.hcH-float { animation: hcH-float 5s ease-in-out infinite; }
+.hcH-blob { animation: hcH-blob 10s ease-in-out infinite; }
+.hcH-glow { animation: hcH-glow 3s ease-in-out infinite; }
+.hcH-pulse { animation: hcH-pulse 2s ease-out infinite; }
+.hcH-pop { animation: hcH-pop .35s ease both; }
+.hcH-sticker { transition: transform .25s ease, box-shadow .25s ease; }
+.hcH-sticker:hover { transform: rotate(0deg) translateY(-6px) scale(1.03) !important; box-shadow: 8px 8px 0 #0F1F1C; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hcH-rise, .hcH-float, .hcH-blob, .hcH-glow, .hcH-pulse, .hcH-pop { animation: none !important; }
+}
+
+
+
+
+=== index.html ===
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HostelCloud — Hostel Life, Organized</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Caveat:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+
+=== AdminDashboard.jsx ===
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import { MdApartment, MdPeople, MdSupervisorAccount, MdMeetingRoom, MdBed } from "react-icons/md";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+function AdminDashboard() {
+  const { token } = useAuth();
+  const [hostels, setHostels] = useState([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [a, p] = await Promise.all([
+          fetch(`${API}/api/admin/hostels`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }),
+          fetch(`${API}/api/hostels`, { cache: "no-store" }),
+        ]);
+        const ad = await a.json().catch(() => null);
+        const pd = await p.json().catch(() => null);
+        if (!a.ok) { setError((ad && ad.message) || "Could not load data"); }
+        const pub = {};
+        (Array.isArray(pd) ? pd : []).forEach((h) => (pub[h._id] = h));
+        setHostels(a.ok && Array.isArray(ad) ? ad.map((h) => ({ ...h, freeBeds: pub[h._id] ? pub[h._id].freeBeds : 0, totalBeds: pub[h._id] ? pub[h._id].totalBeds : 0 })) : []);
+      } catch (e) { setError("Server not reachable"); }
+      setLoading(false);
+    })();
+  }, [token]);
+
+  const sum = (k) => hostels.reduce((a, h) => a + (Array.isArray(h[k]) ? h[k].length : Number(h[k] || 0)), 0);
+  const stats = [
+    { label: "Hostels", value: hostels.length, icon: <MdApartment /> },
+    { label: "Students", value: sum("studentCount"), icon: <MdPeople /> },
+    { label: "Wardens", value: sum("wardens"), icon: <MdSupervisorAccount /> },
+    { label: "Rooms", value: sum("roomCount"), icon: <MdMeetingRoom /> },
+    { label: "Free beds", value: sum("freeBeds"), icon: <MdBed /> },
+  ];
+
+  return (
+    <Layout title="Admin Dashboard">
+      {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">{error}</div>}
+      {loading && <p className="text-gray-500">Loading...</p>}
+
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        {stats.map((s) => (
+          <div key={s.label} className="card text-center">
+            <div className="text-2xl text-[#0F8A5F] flex justify-center">{s.icon}</div>
+            <div className="text-3xl font-extrabold text-[#0F1F1C] mt-1">{s.value}</div>
+            <div className="text-xs font-bold text-gray-500">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between mt-8 mb-4">
+        <h2 className="text-xl font-extrabold text-[#0F1F1C]">Hostels at a glance</h2>
+        <Link to="/admin/hostels" className="text-sm font-bold text-[#0F8A5F] hover:underline">Manage hostels</Link>
+      </div>
+
+      <div className="card overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <thead className="bg-[#F5F7F2] text-gray-500 text-left">
+            <tr><th className="px-5 py-3">Hostel</th><th className="px-5 py-3">Rooms</th><th className="px-5 py-3">Students</th><th className="px-5 py-3">Free beds</th><th className="px-5 py-3">Warden</th></tr>
+          </thead>
+          <tbody>
+            {hostels.map((h) => (
+              <tr key={h._id} className="border-t border-gray-100">
+                <td className="px-5 py-3 font-bold text-[#0F1F1C]">{h.name}</td>
+                <td className="px-5 py-3">{h.roomCount}</td>
+                <td className="px-5 py-3">{h.studentCount}</td>
+                <td className="px-5 py-3">{h.freeBeds}/{h.totalBeds}</td>
+                <td className="px-5 py-3">{(h.wardens || []).length ? h.wardens.map((w) => w.name).join(", ") : <span className="text-[#FF6A3D] font-bold">No warden</span>}</td>
+              </tr>
+            ))}
+            {!loading && hostels.length === 0 && <tr><td className="px-5 py-6 text-gray-500" colSpan={5}>No hostels yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </Layout>
+  );
+}
+
+export default AdminDashboard;
+=== WardenDashboard.jsx ===
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import Layout from "../../components/common/Layout";
+import WardenBanner from "../../components/warden/WardenBanner";
+import { useAuth } from "../../context/AuthContext";
+import {
+  MdMeetingRoom, MdPeople, MdBookOnline, MdReport, MdGroups,
+  MdSend, MdPayments, MdArrowForward, MdWarning,
+} from "react-icons/md";
+
+function WardenDashboard() {
+  const { user, token } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [data, setData] = useState({
+    rooms: [], roomRequests: [], complaints: [], visitors: [], invites: [], payments: [],
+  });
+
+  useEffect(() => {
+    fetchAll();
+  }, []);
+
+  const fetchAll = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const headers = { Authorization: `Bearer ${token}` };
+      const [roomsRes, reqRes, compRes, visRes, invRes, payRes] = await Promise.all([
+        fetch("http://localhost:5000/api/rooms", { headers }),
+        fetch("http://localhost:5000/api/room-requests", { headers }),
+        fetch("http://localhost:5000/api/complaints", { headers }),
+        fetch("http://localhost:5000/api/visitors", { headers }),
+        fetch("http://localhost:5000/api/room-invites", { headers }),
+        fetch("http://localhost:5000/api/payments", { headers }),
+      ]);
+      const [rooms, roomRequests, complaints, visitors, invites, payments] = await Promise.all([
+        roomsRes.json(), reqRes.json(), compRes.json(), visRes.json(), invRes.json(), payRes.json(),
+      ]);
+      setData({
+        rooms: Array.isArray(rooms) ? rooms : [],
+        roomRequests: Array.isArray(roomRequests) ? roomRequests : [],
+        complaints: Array.isArray(complaints) ? complaints : [],
+        visitors: Array.isArray(visitors) ? visitors : [],
+        invites: Array.isArray(invites) ? invites : [],
+        payments: Array.isArray(payments) ? payments : [],
+      });
+    } catch (err) {
+      setError("Could not load dashboard data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalRooms = data.rooms.length;
+  const totalCapacity = data.rooms.reduce((sum, r) => sum + (r.capacity || 0), 0);
+  const studentsHoused = data.rooms.reduce((sum, r) => sum + (r.occupied || 0), 0);
+  const availableBeds = Math.max(0, totalCapacity - studentsHoused);
+
+  const pendingRoomRequests = data.roomRequests.filter((r) => r.status === "pending");
+  const pendingComplaints = data.complaints.filter((c) => c.status === "pending");
+  const pendingVisitors = data.visitors.filter((v) => v.status === "pending");
+  const pendingInvites = data.invites.filter((i) => i.status === "pending");
+  const overduePayments = data.payments.filter((p) => {
+    if (p.status === "paid") return false;
+    return new Date(p.dueDate) < new Date();
+  });
+
+  const stats = [
+    { label: "Students Housed", value: studentsHoused, icon: <MdPeople />, color: "bg-[#7DF9C1]/15 text-[#0E9F6E]", link: "/warden/students" },
+    { label: "Available Beds", value: availableBeds, icon: <MdMeetingRoom />, color: "bg-[#7DF9C1]/15 text-green-600", link: "/warden/manage-rooms" },
+    { label: "Pending Room Requests", value: pendingRoomRequests.length, icon: <MdBookOnline />, color: "bg-[#FFC93C]/10 text-yellow-600", link: "/warden/booking-requests" },
+    { label: "Pending Complaints", value: pendingComplaints.length, icon: <MdReport />, color: "bg-red-50 text-red-600", link: "/warden/complaints" },
+    { label: "Pending Visitor Requests", value: pendingVisitors.length, icon: <MdGroups />, color: "bg-[#FFC93C]/20 text-[#8a6400]", link: "/warden/visitors" },
+    { label: "Pending Room Offers", value: pendingInvites.length, icon: <MdSend />, color: "bg-[#FF6A3D]/15 text-[#C2410C]", link: "/warden/room-allotment" },
+    { label: "Overdue Payments", value: overduePayments.length, icon: <MdPayments />, color: "bg-orange-50 text-orange-600", link: "/warden/rent-tracker" },
+    { label: "Total Rooms", value: totalRooms, icon: <MdMeetingRoom />, color: "bg-gray-50 text-gray-600", link: "/warden/manage-rooms" },
+  ];
+
+  const quickLinks = [
+    { label: "Booking Requests", link: "/warden/booking-requests" },
+    { label: "Room Allotment", link: "/warden/room-allotment" },
+    { label: "Students", link: "/warden/students" },
+    { label: "Visitors", link: "/warden/visitors" },
+    { label: "Complaints", link: "/warden/complaints" },
+    { label: "Rent Tracker", link: "/warden/rent-tracker" },
+  ];
+
+  return (
+    <Layout title="Dashboard">
+      <WardenBanner />
+      <div className="space-y-6">
+
+        <div className="bg-[#0F1F1C] rounded-2xl p-6 text-white">
+          <h2 className="text-xl font-bold mb-1">Welcome back, {user?.name?.split(" ")[0]} ðŸ‘‹</h2>
+          <p className="text-white/50 text-sm">
+            {new Date().toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+          </p>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>
+        )}
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-400">
+            <div className="w-10 h-10 border-4 border-[#7DF9C1]/50 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+            Loading dashboard...
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {stats.map((stat) => (
+                <Link
+                  key={stat.label}
+                  to={stat.link}
+                  className="bg-white rounded-xl shadow-sm hover:shadow-md border border-gray-100 p-5 flex items-center gap-4 transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  <div className={`${stat.color} p-3 rounded-xl text-2xl`}>{stat.icon}</div>
+                  <div>
+                    <p className="text-gray-500 text-xs font-medium">{stat.label}</p>
+                    <p className="text-xl font-bold text-[#0F1F1C]">{stat.value}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <div className="grid lg:grid-cols-3 gap-6">
+
+              <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                  <h3 className="font-bold text-[#0F1F1C]">Needs Your Attention</h3>
+                </div>
+                <div className="p-6 space-y-3">
+                  {pendingRoomRequests.length === 0 && pendingComplaints.length === 0 && pendingVisitors.length === 0 ? (
+                    <p className="text-sm text-gray-400 text-center py-8">Nothing pending right now. You're all caught up.</p>
+                  ) : (
+                    <>
+                      {pendingRoomRequests.slice(0, 3).map((r) => (
+                        <Link
+                          key={r._id}
+                          to="/warden/booking-requests"
+                          className="flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 hover:bg-gray-50"
+                        >
+                          <div className="flex items-center gap-3">
+                            <MdBookOnline className="text-yellow-600" />
+                            <span className="text-sm text-gray-700">
+                              <span className="font-semibold">{r.student?.name}</span> requested Room {r.room?.roomNumber}
+                            </span>
+                          </div>
+                          <MdArrowForward className="text-gray-300" />
+                        </Link>
+                      ))}
+                      {pendingComplaints.slice(0, 3).map((c) => (
+                        <Link
+                          key={c._id}
+                          to="/warden/complaints"
+                          className="flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 hover:bg-gray-50"
+                        >
+                          <div className="flex items-center gap-3">
+                            <MdReport className="text-red-600" />
+                            <span className="text-sm text-gray-700">
+                              <span className="font-semibold">{c.title}</span> &middot; {c.category}
+                            </span>
+                          </div>
+                          <MdArrowForward className="text-gray-300" />
+                        </Link>
+                      ))}
+                      {pendingVisitors.slice(0, 3).map((v) => (
+                        <Link
+                          key={v._id}
+                          to="/warden/visitors"
+                          className="flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 hover:bg-gray-50"
+                        >
+                          <div className="flex items-center gap-3">
+                            <MdGroups className="text-[#8a6400]" />
+                            <span className="text-sm text-gray-700">
+                              Visitor <span className="font-semibold">{v.visitorName}</span> for {v.student?.name || "a student"}
+                            </span>
+                          </div>
+                          <MdArrowForward className="text-gray-300" />
+                        </Link>
+                      ))}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                  <h3 className="font-bold text-[#0F1F1C] mb-4">Quick Actions</h3>
+                  <div className="space-y-2">
+                    {quickLinks.map((item) => (
+                      <Link
+                        key={item.label}
+                        to={item.link}
+                        className="flex items-center justify-between px-4 py-2.5 rounded-lg hover:bg-gray-50 border border-gray-100 transition-colors group"
+                      >
+                        <span className="text-sm font-medium text-gray-700">{item.label}</span>
+                        <MdArrowForward className="text-gray-300 group-hover:text-gray-500 text-sm" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+
+                {overduePayments.length > 0 && (
+                  <div className="bg-orange-50 border border-orange-200 rounded-2xl p-5">
+                    <div className="flex items-center gap-2 mb-2">
+                      <MdWarning className="text-orange-600" />
+                      <h3 className="font-bold text-orange-800 text-sm">Overdue Payments</h3>
+                    </div>
+                    <p className="text-xs text-orange-700">
+                      {overduePayments.length} payment(s) are past due. Check the Rent Tracker for details.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+=== LANDING FILES (bytes) ===
+components\landing\HostelsSection.jsx | 4468
+components\landing\Logo.jsx | 1310
+=== LANDING PAGE HomePage.jsx ===
+import HostelsSection from "../components/landing/HostelsSection";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import {
+  MdMeetingRoom, MdReceiptLong, MdReport, MdGroups, MdVerifiedUser, MdPersonAdd,
+  MdMarkEmailRead, MdCheckCircle, MdArrowForward, MdWifi, MdBed, MdBolt, MdSecurity,
+  MdLocalCafe, MdRestaurant, MdBedtime, MdSmartphone, MdStar, MdFormatQuote,
+} from "react-icons/md";
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Caveat:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap');
+.hcH-d{font-family:'Bricolage Grotesque','Inter',system-ui,sans-serif;letter-spacing:-0.02em}
+.hcH-h{font-family:'Caveat','Comic Sans MS',cursive}
+.hcH-body{font-family:'DM Sans','Inter',system-ui,sans-serif}
+@keyframes hcH-rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes hcH-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes hcH-blob{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-24px) scale(1.14)}}
+@keyframes hcH-dash{to{stroke-dashoffset:-60}}
+@keyframes hcH-glow{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes hcH-pulse{0%{box-shadow:0 0 0 0 rgba(125,249,193,.55)}100%{box-shadow:0 0 0 16px rgba(125,249,193,0)}}
+@keyframes hcH-pop{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+.hcH-rise{animation:hcH-rise .8s cubic-bezier(.16,1,.3,1) both}
+.hcH-float{animation:hcH-float 5s ease-in-out infinite}
+.hcH-blob{animation:hcH-blob 10s ease-in-out infinite}
+.hcH-dash{animation:hcH-dash 2s linear infinite}
+.hcH-glow{animation:hcH-glow 3s ease-in-out infinite}
+.hcH-pulse{animation:hcH-pulse 2s ease-out infinite}
+.hcH-pop{animation:hcH-pop .35s ease both}
+.hcH-sticker{transition:transform .25s ease,box-shadow .25s ease}
+.hcH-sticker:hover{transform:rotate(0deg) translateY(-6px) scale(1.03)!important;box-shadow:8px 8px 0 #0F1F1C}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){.hcH-rise,.hcH-float,.hcH-blob,.hcH-dash,.hcH-glow,.hcH-pulse,.hcH-pop{animation:none!important}}
+`;
+
+const Logo = ({ size = 40 }) => (
+  <svg width={size} height={size} viewBox="0 0 44 44" fill="none" aria-hidden="true">
+    <rect width="44" height="44" rx="13" fill="#7DF9C1" />
+    <path d="M11 21.5 22 12l11 9.5V32a1 1 0 0 1-1 1H12a1 1 0 0 1-1-1V21.5Z" fill="#0F1F1C" />
+    <circle cx="22" cy="23" r="3.2" fill="#7DF9C1" />
+    <rect x="21" y="25" width="2" height="5" rx="1" fill="#7DF9C1" />
+  </svg>
+);
+
+const RoomArt = () => (
+  <svg viewBox="0 0 400 320" className="w-full h-full" aria-hidden="true">
+    <rect width="400" height="320" rx="28" fill="#16302B" />
+    <rect y="236" width="400" height="84" fill="#0C1815" />
+    <rect x="250" y="40" width="110" height="100" rx="10" fill="#0F1F1C" stroke="#7DF9C1" strokeWidth="3" />
+    <line x1="305" y1="40" x2="305" y2="140" stroke="#7DF9C1" strokeWidth="2" />
+    <line x1="250" y1="90" x2="360" y2="90" stroke="#7DF9C1" strokeWidth="2" />
+    <circle cx="276" cy="66" r="14" fill="#FFC93C" className="hcH-glow" />
+    <circle cx="335" cy="115" r="2.5" fill="#fff" className="hcH-glow" />
+    <rect x="40" y="168" width="170" height="72" rx="12" fill="#7DF9C1" />
+    <rect x="40" y="150" width="46" height="36" rx="14" fill="#fff" />
+    <rect x="30" y="140" width="14" height="110" rx="6" fill="#0F1F1C" />
+    <rect x="96" y="176" width="104" height="20" rx="8" fill="#0F8A5F" opacity=".5" />
+    <rect x="222" y="196" width="46" height="44" rx="8" fill="#FF6A3D" />
+    <rect x="228" y="186" width="34" height="10" rx="5" fill="#FFC93C" />
+    <circle cx="124" cy="86" r="34" fill="#FFC93C" opacity=".22" className="hcH-glow" />
+    <path d="M124 54v22" stroke="#7DF9C1" strokeWidth="3" />
+    <path d="M108 90a16 16 0 0 1 32 0Z" fill="#FFC93C" />
+  </svg>
+);
+
+const CHIPS = [
+  { t: "Rooms booked in minutes", c: "bg-[#7DF9C1]", r: "-rotate-2" },
+  { t: "Rent slips on tap", c: "bg-[#FFC93C]", r: "rotate-2" },
+  { t: "Complaints that get fixed", c: "bg-white", r: "-rotate-1" },
+  { t: "Visitors pre-approved", c: "bg-[#FF6A3D] text-white", r: "rotate-3" },
+  { t: "Notices never missed", c: "bg-[#7DF9C1]", r: "-rotate-3" },
+];
+
+const FEATURES = [
+  { icon: <MdMeetingRoom />, name: "Book a room", title: "Find your room, send one request.", text: "Browse rooms with real photos, rent and facilities, then request the one you like.", points: ["Real photos uploaded by the warden", "Rent and facilities upfront", "KYC sent safely with your request"], bg: "bg-[#7DF9C1]" },
+  { icon: <MdReceiptLong />, name: "Pay rent", title: "Pay in seconds, keep every slip.", text: "Your monthly rent shows up automatically. Pay online and download a branded receipt.", points: ["Late fee shown clearly, no surprises", "Instant downloadable rent slip", "Warden is told the moment you pay"], bg: "bg-[#FFC93C]" },
+  { icon: <MdReport />, name: "Complaints", title: "Raise it once. Track it till fixed.", text: "Tell the warden what is wrong and watch it move from pending to resolved.", points: ["Pick a category and describe it", "Live status updates", "Notification when it is resolved"], bg: "bg-[#FF6A3D] text-white" },
+  { icon: <MdGroups />, name: "Visitors", title: "Family visits, sorted before they arrive.", text: "Add your visitor's details and date. The warden approves or declines with a note.", points: ["Only you see your visitors", "Approval before the visit", "Clear note from the warden"], bg: "bg-white" },
+  { icon: <MdSecurity />, name: "Safe and private", title: "Verified accounts, private documents.", text: "Every student verifies their email, and KYC documents stay visible only to the warden.", points: ["Email OTP verification", "Aadhar images are never public", "Continue with Google, no password"], bg: "bg-[#7DF9C1]" },
+];
+
+const STICKERS = [
+  { t: "Chai first, problems later.", s: "Complaints? We log them for you.", icon: <MdLocalCafe />, bg: "bg-[#FFC93C]", r: "-rotate-3" },
+  { t: "Rent paid. Peace unlocked.", s: "Slip downloaded in two taps.", icon: <MdReceiptLong />, bg: "bg-[#7DF9C1]", r: "rotate-2" },
+  { t: "Warden said yes.", s: "Room request approved.", icon: <MdCheckCircle />, bg: "bg-white", r: "-rotate-2" },
+  { t: "Wifi connected, life sorted.", s: "One less thing to worry about.", icon: <MdWifi />, bg: "bg-[#FF6A3D] text-white", r: "rotate-3" },
+  { t: "Late night maggi club.", s: "Mess timings and notices, all here.", icon: <MdRestaurant />, bg: "bg-[#0F1F1C] text-white", r: "-rotate-2" },
+  { t: "Mom visits? Pre-approved.", s: "No gate drama, promise.", icon: <MdGroups />, bg: "bg-[#7DF9C1]", r: "rotate-2" },
+  { t: "No more warden ke chakkar.", s: "Everything from your phone.", icon: <MdSmartphone />, bg: "bg-[#FFC93C]", r: "-rotate-3" },
+  { t: "Sleep. Repeat. Pay rent.", s: "We handle the rest.", icon: <MdBedtime />, bg: "bg-white", r: "rotate-2" },
+];
+
+const STEPS = [
+  { icon: <MdPersonAdd />, t: "Sign up", d: "Create an account or continue with Google", x: 10, y: 30 },
+  { icon: <MdMarkEmailRead />, t: "Verify email", d: "Confirm with a one-time code", x: 30, y: 70 },
+  { icon: <MdMeetingRoom />, t: "Pick a room", d: "Send a request with your KYC", x: 50, y: 30 },
+  { icon: <MdVerifiedUser />, t: "Get approved", d: "The warden reviews and allots", x: 70, y: 70 },
+  { icon: <MdReceiptLong />, t: "Move in and pay", d: "Pay rent online, keep your slips", x: 90, y: 30 },
+];
+const FLOW = "M100 90 C200 90 200 210 300 210 C400 210 400 90 500 90 C600 90 600 210 700 210 C800 210 800 90 900 90";
+
+const HomePage = () => {
+  const { user } = useAuth();
+  const [tab, setTab] = useState(0);
+  const dash = user ? `/${user.role}/dashboard` : null;
+  const f = FEATURES[tab];
+
+  return (
+    <div className="hcH-body bg-[#F5F7F2] text-[#0F1F1C] overflow-x-hidden">
+      <style>{CSS}</style>
+
+      {/* Floating pill navbar */}
+      <header className="fixed top-4 inset-x-0 z-50 px-4">
+        <div className="mx-auto max-w-5xl flex items-center justify-between gap-3 rounded-full border-2 border-[#0F1F1C] bg-white pl-3 pr-2 py-2 shadow-[5px_5px_0_#0F1F1C]">
+          <a href="#top" className="flex items-center gap-2">
+            <Logo size={34} />
+            <span className="hcH-d text-xl font-extrabold">Hostel<span className="text-[#0F8A5F]">Cloud</span></span>
+          </a>
+          <nav className="hidden md:flex items-center gap-1 text-sm font-bold">
+            {[["Features", "#features"], ["How it works", "#how"], ["Hostels", "#hostels"], ["Vibes", "#vibes"]].map(([n, h]) => (
+=== Navbar.jsx ===
+import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  MdMenu, MdNotifications, MdPerson, MdMeetingRoom, MdCurrencyRupee,
+  MdReport, MdCampaign, MdPeople, MdCheckCircle, MdClose,
+} from "react-icons/md";
+import { useAuth } from "../../context/AuthContext";
+
+const typeIcons = {
+  room: <MdMeetingRoom className="text-[#0E9F6E]" />,
+  payment: <MdCurrencyRupee className="text-[#0E9F6E]" />,
+  complaint: <MdReport className="text-[#FFC93C]" />,
+  notice: <MdCampaign className="text-[#FF6A3D]" />,
+  visitor: <MdPeople className="text-[#FF6A3D]" />,
+  general: <MdNotifications className="text-gray-600" />,
+};
+
+function Navbar({ title, onMenuClick }) {
+  const { user, token } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (token) fetchNotifications();
+    const interval = setInterval(() => {
+      if (token) fetchNotifications();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [token]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+=== App.jsx (routes) ===
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import HomePage from './pages/HomePage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import ForgotPassword from './pages/ForgotPassword'
+import HostelPage from './pages/HostelPage'
+
+// Student Pages
+import StudentDashboard from './pages/student/StudentDashboard'
+import RoomsPage from './pages/student/RoomsPage'
+import MyBookings from './pages/student/MyBookings'
+import MyRoom from './pages/student/MyRoom'
+import RentPayment from './pages/student/RentPayment'
+import ComplaintPage from './pages/student/ComplaintPage'
+import NoticeBoardPage from './pages/student/NoticeBoardPage'
+import StudentProfile from './pages/student/StudentProfile'
+import MyVisitors from './pages/student/MyVisitors'
+import RoomOffers from './pages/student/RoomOffers'
+import MomentsStudent from './pages/student/Moments'
+
+// Warden Pages
+import WardenDashboard from './pages/warden/WardenDashboard'
+import ManageRoomsWarden from './pages/warden/ManageRooms'
+import BookingRequests from './pages/warden/BookingRequests'
+import RoomAllotment from './pages/warden/RoomAllotment'
+import RentTracker from './pages/warden/RentTracker'
+import ComplaintManagement from './pages/warden/ComplaintManagement'
+import NoticeBoardWarden from './pages/warden/NoticeBoard'
+import StudentList from './pages/warden/StudentList'
+import Visitors from './pages/warden/Visitors'
+import MomentsWarden from './pages/warden/Moments'
+
+// Admin Pages
+import AdminDashboard from './pages/admin/AdminDashboard'
+import ManageStudents from './pages/admin/ManageStudents'
+import ManageWardens from './pages/admin/ManageWardens'
+import AdminHostels from './pages/admin/AdminHostels'
+import ManageRoomsAdmin from './pages/admin/ManageRooms'
+import Reports from './pages/admin/Reports'
+import PaymentHistory from './pages/admin/PaymentHistory'
+import ComplaintOverview from './pages/admin/ComplaintOverview'
+import Announcements from './pages/admin/Announcements'
+
+import ProtectedRoute from './components/common/ProtectedRoute'
+import { AuthProvider } from './context/AuthContext'
+
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/hostel/:id" element={<HostelPage />} />
+
+          <Route path="/student/dashboard" element={<ProtectedRoute role="student"><StudentDashboard /></ProtectedRoute>} />
+          <Route path="/student/rooms" element={<ProtectedRoute role="student"><RoomsPage /></ProtectedRoute>} />
+          <Route path="/student/my-bookings" element={<ProtectedRoute role="student"><MyBookings /></ProtectedRoute>} />
+          <Route path="/student/my-room" element={<ProtectedRoute role="student"><MyRoom /></ProtectedRoute>} />
+          <Route path="/student/rent-payment" element={<ProtectedRoute role="student"><RentPayment /></ProtectedRoute>} />
+          <Route path="/student/complaint" element={<ProtectedRoute role="student"><ComplaintPage /></ProtectedRoute>} />
+          <Route path="/student/notice-board" element={<ProtectedRoute role="student"><NoticeBoardPage /></ProtectedRoute>} />
+          <Route path="/student/profile" element={<ProtectedRoute role="student"><StudentProfile /></ProtectedRoute>} />
+          <Route path="/student/my-visitors" element={<ProtectedRoute role="student"><MyVisitors /></ProtectedRoute>} />
+          <Route path="/student/room-offers" element={<ProtectedRoute role="student"><RoomOffers /></ProtectedRoute>} />
+          <Route path="/student/moments" element={<ProtectedRoute role="student"><MomentsStudent /></ProtectedRoute>} />
+
+          <Route path="/warden/dashboard" element={<ProtectedRoute role="warden"><WardenDashboard /></ProtectedRoute>} />
+          <Route path="/warden/manage-rooms" element={<ProtectedRoute role="warden"><ManageRoomsWarden /></ProtectedRoute>} />
+          <Route path="/warden/booking-requests" element={<ProtectedRoute role="warden"><BookingRequests /></ProtectedRoute>} />
+          <Route path="/warden/room-allotment" element={<ProtectedRoute role="warden"><RoomAllotment /></ProtectedRoute>} />
+          <Route path="/warden/rent-tracker" element={<ProtectedRoute role="warden"><RentTracker /></ProtectedRoute>} />
+          <Route path="/warden/complaints" element={<ProtectedRoute role="warden"><ComplaintManagement /></ProtectedRoute>} />
+          <Route path="/warden/notice-board" element={<ProtectedRoute role="warden"><NoticeBoardWarden /></ProtectedRoute>} />
+          <Route path="/warden/students" element={<ProtectedRoute role="warden"><StudentList /></ProtectedRoute>} />
+          <Route path="/warden/visitors" element={<ProtectedRoute role="warden"><Visitors /></ProtectedRoute>} />
+          <Route path="/warden/moments" element={<ProtectedRoute role="warden"><MomentsWarden /></ProtectedRoute>} />
+
+          <Route path="/admin/dashboard" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin/students" element={<ProtectedRoute role="admin"><ManageStudents /></ProtectedRoute>} />
+          <Route path="/admin/wardens" element={<ProtectedRoute role="admin"><ManageWardens /></ProtectedRoute>} />
+          <Route path="/admin/hostels" element={<ProtectedRoute role="admin"><AdminHostels /></ProtectedRoute>} />
+          <Route path="/admin/rooms" element={<ProtectedRoute role="admin"><ManageRoomsAdmin /></ProtectedRoute>} />
+          <Route path="/admin/reports" element={<ProtectedRoute role="admin"><Reports /></ProtectedRoute>} />
+          <Route path="/admin/payments" element={<ProtectedRoute role="admin"><PaymentHistory /></ProtectedRoute>} />
+          <Route path="/admin/complaints" element={<ProtectedRoute role="admin"><ComplaintOverview /></ProtectedRoute>} />
+          <Route path="/admin/announcements" element={<ProtectedRoute role="admin"><Announcements /></ProtectedRoute>} />
+        </Routes>
+=== PAGES: file | bytes | sticker-style count ===
+admin\AdminDashboard.jsx | 4118 | 0
+admin\AdminHostels.jsx | 10890 | 0
+admin\Announcements.jsx | 5675 | 0
+admin\ComplaintOverview.jsx | 3608 | 0
+admin\ManageRooms.jsx | 4026 | 0
+admin\ManageStudents.jsx | 4342 | 0
+admin\ManageWardens.jsx | 6837 | 0
+admin\PaymentHistory.jsx | 4428 | 0
+admin\Reports.jsx | 6150 | 0
+student\ComplaintPage.jsx | 10356 | 4
+student\Moments.jsx | 5915 | 0
+student\MyBookings.jsx | 8590 | 0
+student\MyRoom.jsx | 12939 | 0
+student\MyVisitors.jsx | 6219 | 2
+student\NoticeBoardPage.jsx | 3288 | 0
+student\RentPayment.jsx | 20729 | 9
+student\RoomOffers.jsx | 5752 | 0
+student\RoomsPage.jsx | 17872 | 0
+student\StudentDashboard.jsx | 9844 | 0
+student\StudentProfile.jsx | 13419 | 0
+student\VerifyCard.jsx | 1269 | 0
+warden\BookingRequests.jsx | 15722 | 0
+warden\ComplaintManagement.jsx | 11335 | 0
+warden\ManageRooms.jsx | 13258 | 0
+warden\Moments.jsx | 12774 | 0
+warden\NoticeBoard.jsx | 9000 | 0
+warden\RentTracker.jsx | 13750 | 2
+warden\RoomAllotment.jsx | 8064 | 0
+warden\RoomPhotosModal.jsx | 3999 | 0
+warden\StudentList.jsx | 7628 | 0
+warden\Visitors.jsx | 7807 | 0
+warden\WardenDashboard.jsx | 11250 | 0
+ForgotPassword.jsx | 6093 | 0
+HomePage.jsx | 21552 | 0
+HostelPage.jsx | 17744 | 8
+LoginPage.jsx | 5849 | 0
+RegisterPage.jsx | 10602 | 0

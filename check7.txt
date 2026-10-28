@@ -1,0 +1,182 @@
+﻿=== removeStudentFromRoom (roomController.js 230-300) ===
+      .sort({ roomNumber: 1 });
+    res.status(200).json(rooms);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const removeStudentFromRoom = async (req, res) => {
+  try {
+    const student = await User.findById(req.params.studentId);
+    if (!student) return res.status(404).json({ message: "Student not found" });
+    if (!canManage(req, student)) return res.status(403).json({ message: "This student belongs to a different hostel" });
+    if (!student.roomNumber) {
+      return res.status(400).json({ message: "This student does not have an allotted room" });
+    }
+
+    const room = await Room.findOne({ roomNumber: student.roomNumber, hostel: student.hostel });
+    if (room) {
+      room.students = room.students.filter((id) => id.toString() !== student._id.toString());
+      room.occupied = Math.max(0, room.occupied - 1);
+      await room.save();
+    }
+
+    const oldRoomNumber = student.roomNumber;
+    student.roomNumber = null;
+    await student.save();
+
+    await createNotification({
+      userId: student._id,
+      title: "Removed from Room",
+      message: `You have been removed from Room ${oldRoomNumber} by the warden.`,
+      type: "room",
+      link: "/student/rooms",
+    });
+
+    res.status(200).json({ message: `${student.name} removed from Room ${oldRoomNumber}` });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const updateRoom = async (req, res) => {
+  try {
+    const { floor, type, capacity, rent, facilities } = req.body;
+    const room = await Room.findById(req.params.id);
+    if (!room) return res.status(404).json({ message: "Room not found" });
+
+        if (!canManage(req, room)) return res.status(403).json({ message: "This room belongs to a different hostel" });
+    if (capacity !== undefined && Number(capacity) < room.occupied) {
+      return res.status(400).json({ message: `Cannot set capacity below current occupancy (${room.occupied})` });
+    }
+
+    if (floor !== undefined) room.floor = floor;
+    if (type !== undefined) room.type = type;
+    if (capacity !== undefined) room.capacity = capacity;
+    if (rent !== undefined) room.rent = rent;
+    if (facilities !== undefined) room.facilities = facilities;
+
+    await room.save();
+    res.status(200).json(room);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const deleteRoom = async (req, res) => {
+  try {
+    const room = await Room.findById(req.params.id);
+    if (!room) return res.status(404).json({ message: "Room not found" });
+        if (!canManage(req, room)) return res.status(403).json({ message: "This room belongs to a different hostel" });
+    if (room.occupied > 0) {
+=== roomRoutes.js (full) ===
+const express = require("express");
+const router = express.Router();
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { uploadRoomImages } = require("../middleware/uploadRoom");
+const {
+  getRooms,
+  getRoomById,
+  createRoom,
+  updateRoom,
+  deleteRoom,
+  getAllottedStudents,
+  removeStudentFromRoom,
+  addRoomImages,
+  removeRoomImage,
+} = require("../controllers/roomController");
+
+router.get("/", getRooms);
+router.get("/allotted-students", protect, authorize("warden", "admin"), getAllottedStudents);
+router.delete("/remove-student/:studentId", protect, authorize("warden", "admin"), removeStudentFromRoom);
+router.post("/:id/images", protect, authorize("warden", "admin"), uploadRoomImages, addRoomImages);
+router.delete("/:id/images/:filename", protect, authorize("warden", "admin"), removeRoomImage);
+router.get("/:id", getRoomById);
+router.post("/", protect, authorize("warden", "admin"), createRoom);
+router.put("/:id", protect, authorize("warden", "admin"), updateRoom);
+router.delete("/:id", protect, authorize("warden", "admin"), deleteRoom);
+
+module.exports = router;
+
+
+
+=== getRoom by id in controller ===
+33: const getRooms = async (req, res) => {
+55: const getRoomById = async (req, res) => {
+57: const room = await Room.findById(req.params.id).populate("students", "name email");
+140: const getRoomRequests = async (req, res) => {
+152: const getMyRoomRequests = async (req, res) => {
+166: const request = await RoomRequest.findById(req.params.id);
+186: const request = await RoomRequest.findById(req.params.id).populate("room");
+274: const room = await Room.findById(req.params.id);
+297: const room = await Room.findById(req.params.id);
+319: const room = await Room.findById(req.params.id);
+344: const room = await Room.findById(req.params.id);
+=== models jahan ref User hai ===
+Complaint.js: ref: "User",
+Moment.js: postedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+Notice.js: postedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+Notification.js: ref: "User",
+Otp.js: user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+Payment.js: ref: "User",
+Room.js: ref: "User",
+RoomInvite.js: student: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+RoomRequest.js: ref: "User",
+Visitor.js: student: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+=== PendingSignup / Otp fields ===
+--- Otp.js
+const mongoose = require("mongoose");
+
+const otpSchema = new mongoose.Schema(
+  {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    type: { type: String, enum: ["email", "phone", "reset"], required: true },
+    target: { type: String, required: true },
+    codeHash: { type: String, required: true },
+    attempts: { type: Number, default: 0 },
+    expiresAt: { type: Date, required: true },
+  },
+  { timestamps: true }
+);
+
+// MongoDB removes expired OTPs automatically
+otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+module.exports = mongoose.model("Otp", otpSchema);
+
+--- PendingSignup.js
+const mongoose = require("mongoose");
+
+// A signup that is waiting for its email code. The real account is created only after the code is right.
+const pendingSchema = new mongoose.Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    name: { type: String, required: true },
+    phone: { type: String, required: true },
+    passwordHash: { type: String, required: true },
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", required: true },
+    codeHash: { type: String, required: true },
+    attempts: { type: Number, default: 0 },
+    lastSentAt: { type: Date, default: Date.now },
+    expiresAt: { type: Date, required: true },
+  },
+  { timestamps: true }
+);
+
+// MongoDB deletes expired pending signups automatically
+pendingSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+module.exports = mongoose.model("PendingSignup", pendingSchema);
+=== frontend jahan /api/rooms/<id> use hota hai ===
+src\pages\student\MyRoom.jsx:57: const roomData = await (await fetch(`${API}/api/rooms/${found._id}`)).json();
+src\pages\warden\ManageRooms.jsx:76: ? `http://localhost:5000/api/rooms/${editingId}`
+src\pages\warden\ManageRooms.jsx:101: const res = await fetch(`http://localhost:5000/api/rooms/${deleteTarget._id}`, {
+src\pages\warden\RoomPhotosModal.jsx:20: const res = await fetch(`${API}/api/rooms/${room._id}/images`, {
+src\pages\warden\RoomPhotosModal.jsx:39: const res = await fetch(`${API}/api/rooms/${room._id}/images/${encodeURIComponent(name)}`, {
+=== HostelPage / HostelsSection images, mapLink, imgUrl ===
+HostelsSection.jsx:10: export const imgUrl = (p) => {
+HostelsSection.jsx:67: <img src={imgUrl(h.cover)} alt={h.name} className="w-full h-full object-cover" />
+HostelPage.jsx:4: import { imgUrl, TYPE_META } from "../components/landing/HostelsSection";
+HostelPage.jsx:129: {r.images && r.images[0] ? (
+HostelPage.jsx:130: <img src={imgUrl(r.images[0])} alt={`Room ${r.roomNumber}`} className="w-full h-full object-cover" />

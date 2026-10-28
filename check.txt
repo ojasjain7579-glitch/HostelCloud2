@@ -1,0 +1,48 @@
+﻿COLLECTIONS: notifications, notices, otps, roomrequests, roominvites, payments, hostels, users, moments, rooms, pendingsignups, visitors, complaints
+
+--- ROOM DOC ---
+{
+  "_id": "6ab3bf9003e40a8f6a6e1c6d",
+  "roomNumber": "102",
+  "floor": 1,
+  "type": "double",
+  "capacity": 2,
+  "occupied": 1,
+  "rent": 6000,
+  "facilities": [
+    "WiFi",
+    "Fan",
+    "Study Table"
+  ],
+  "students": [],
+  "__v": 5,
+  "createdAt": "2026-09-23T12:01:20.167Z",
+  "updatedAt": "2026-10-09T10:35:54.965Z",
+  "hostel": "6ac22d2e4c9887ee59f41840",
+  "images": []
+}
+
+--- ROOM DOC ---
+{
+  "_id": "6ac3984e8371d34131c9267e",
+  "hostel": "6ac3984e8371d34131c9267c",
+  "roomNumber": "102",
+  "floor": 1,
+  "type": "single",
+  "capacity": 1,
+  "occupied": 0,
+  "rent": 8000,
+  "facilities": [
+    "WiFi",
+    "Attached Bathroom",
+    "Study Table",
+    "Cupboard"
+  ],
+  "images": [],
+  "students": [],
+  "__v": 0,
+  "createdAt": "2026-10-05T12:30:07.010Z",
+  "updatedAt": "2026-10-05T12:30:07.010Z"
+}
+
+Users jinke roomNumber 102 hai: []

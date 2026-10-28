@@ -1,4 +1,4 @@
-﻿const jwt = require("jsonwebtoken");
+const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 const protect = async (req, res, next) => {
@@ -11,6 +11,10 @@ const protect = async (req, res, next) => {
       req.user = await User.findById(decoded.id).select("-password");
       if (!req.user) {
         return res.status(401).json({ message: "User not found" });
+      }
+      // Students must verify their email before using anything except the auth routes
+      if (req.user.role === "student" && !req.user.isVerified && !req.originalUrl.startsWith("/api/auth/")) {
+        return res.status(403).json({ message: "Please verify your email first", code: "EMAIL_NOT_VERIFIED" });
       }
       next();
     } catch (error) {

@@ -1,0 +1,1849 @@
+[
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c6c",
+    "roomNumber": "101",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "AC",
+      "Attached Bathroom"
+    ],
+    "students": [],
+    "__v": 6,
+    "createdAt": "2026-09-23T12:01:20.161Z",
+    "updatedAt": "2026-10-10T09:28:52.088Z",
+    "images": [],
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c6f",
+    "roomNumber": "104",
+    "floor": 1,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 1,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Fan"
+    ],
+    "students": [
+      "6abbc4daa287a99d3edba1f8"
+    ],
+    "__v": 1,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-04T10:40:46.975Z",
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c75",
+    "roomNumber": "302",
+    "floor": 3,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4200,
+    "facilities": [
+      "WiFi",
+      "Fan"
+    ],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-04T10:40:46.975Z",
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c70",
+    "roomNumber": "201",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 1,
+    "rent": 8500,
+    "facilities": [
+      "WiFi",
+      "AC",
+      "Balcony"
+    ],
+    "students": [
+      "6ab8c137d18e4767c06f436d"
+    ],
+    "__v": 3,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-04T10:40:46.975Z",
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c74",
+    "roomNumber": "301",
+    "floor": 3,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 9000,
+    "facilities": [
+      "WiFi",
+      "AC",
+      "Balcony",
+      "Attached Bathroom"
+    ],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-04T10:40:46.975Z",
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c71",
+    "roomNumber": "202",
+    "floor": 2,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6200,
+    "facilities": [
+      "WiFi",
+      "AC",
+      "Study Table"
+    ],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-04T10:40:46.975Z",
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c6e",
+    "roomNumber": "103",
+    "floor": 1,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Fan",
+      "Wardrobe"
+    ],
+    "students": [],
+    "__v": 5,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-04T10:40:46.975Z",
+    "images": [
+      "6ab3bf9003e40a8f6a6e1c6e-1790924167459-ss1ryr.jpg"
+    ],
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c73",
+    "roomNumber": "204",
+    "floor": 2,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Fan",
+      "Attached Bathroom"
+    ],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-04T10:40:46.975Z",
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c72",
+    "roomNumber": "203",
+    "floor": 2,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5200,
+    "facilities": [
+      "WiFi",
+      "Fan",
+      "Wardrobe"
+    ],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-04T10:40:46.975Z",
+    "hostel": "6ac22d2e4c9887ee59f41840"
+  },
+  {
+    "_id": "6ab3bf9003e40a8f6a6e1c6d",
+    "roomNumber": "102",
+    "floor": 1,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Fan",
+      "Study Table"
+    ],
+    "students": [],
+    "__v": 6,
+    "createdAt": "2026-09-23T12:01:20.167Z",
+    "updatedAt": "2026-10-13T11:47:16.033Z",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "images": [
+      "6ab3bf9003e40a8f6a6e1c6d-1791892035767-vz3aqj.webp"
+    ]
+  },
+  {
+    "_id": "6ac3984e8371d34131c92674",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "505",
+    "floor": 5,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92676",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "507",
+    "floor": 5,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.456Z",
+    "updatedAt": "2026-10-05T12:30:06.456Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9265b",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "107",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.450Z",
+    "updatedAt": "2026-10-05T12:30:06.450Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9265c",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "108",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.451Z",
+    "updatedAt": "2026-10-05T12:30:06.451Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9267a",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "604",
+    "floor": 6,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.456Z",
+    "updatedAt": "2026-10-05T12:30:06.456Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92659",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "105",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.447Z",
+    "updatedAt": "2026-10-05T12:30:06.447Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9265e",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "205",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.452Z",
+    "updatedAt": "2026-10-05T12:30:06.452Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92662",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "209",
+    "floor": 2,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.454Z",
+    "updatedAt": "2026-10-05T12:30:06.454Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9266f",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "407",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92672",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "501",
+    "floor": 5,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9267b",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "605",
+    "floor": 6,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 1,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [
+      "6ab3bc5ca06b50363bf421a0"
+    ],
+    "__v": 1,
+    "createdAt": "2026-10-05T12:30:06.456Z",
+    "updatedAt": "2026-10-08T17:47:44.368Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9265a",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "106",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.450Z",
+    "updatedAt": "2026-10-05T12:30:06.450Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92670",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "408",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92665",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "305",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.454Z",
+    "updatedAt": "2026-10-05T12:30:06.454Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9266a",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "401",
+    "floor": 4,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9266c",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "404",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92660",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "207",
+    "floor": 2,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.453Z",
+    "updatedAt": "2026-10-05T12:30:06.453Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9266e",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "406",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92671",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "409",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92677",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "601",
+    "floor": 6,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 1,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard",
+      "fully furnished"
+    ],
+    "images": [],
+    "students": [
+      "6acb6826a52bd18355b82716"
+    ],
+    "__v": 2,
+    "createdAt": "2026-10-05T12:30:06.456Z",
+    "updatedAt": "2026-10-11T10:45:10.732Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92678",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "602",
+    "floor": 6,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.456Z",
+    "updatedAt": "2026-10-05T12:30:06.456Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92667",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "307",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9265f",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "206",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.452Z",
+    "updatedAt": "2026-10-05T12:30:06.452Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92668",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "308",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92661",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "208",
+    "floor": 2,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.453Z",
+    "updatedAt": "2026-10-05T12:30:06.453Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92664",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "304",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.454Z",
+    "updatedAt": "2026-10-05T12:30:06.454Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92663",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "303",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.454Z",
+    "updatedAt": "2026-10-05T12:30:06.454Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9266b",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "402",
+    "floor": 4,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92673",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "502",
+    "floor": 5,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92666",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "306",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.454Z",
+    "updatedAt": "2026-10-05T12:30:06.454Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92669",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "309",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9266d",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "405",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.455Z",
+    "updatedAt": "2026-10-05T12:30:06.455Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9265d",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "109",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.451Z",
+    "updatedAt": "2026-10-05T12:30:06.451Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92675",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "506",
+    "floor": 5,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.456Z",
+    "updatedAt": "2026-10-05T12:30:06.456Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92679",
+    "hostel": "6ac22d2e4c9887ee59f41840",
+    "roomNumber": "603",
+    "floor": 6,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:06.456Z",
+    "updatedAt": "2026-10-05T12:30:06.456Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9269b",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "404",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.018Z",
+    "updatedAt": "2026-10-05T12:30:07.018Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c9269f",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "408",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.018Z",
+    "updatedAt": "2026-10-05T12:30:07.018Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a4",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "504",
+    "floor": 5,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.019Z",
+    "updatedAt": "2026-10-05T12:30:07.019Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a3",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "503",
+    "floor": 5,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.019Z",
+    "updatedAt": "2026-10-05T12:30:07.019Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a7",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "507",
+    "floor": 5,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.020Z",
+    "updatedAt": "2026-10-05T12:30:07.020Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9267f",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "103",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.010Z",
+    "updatedAt": "2026-10-05T12:30:07.010Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92697",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "309",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a5",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "505",
+    "floor": 5,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.019Z",
+    "updatedAt": "2026-10-05T12:30:07.019Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92687",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "202",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.011Z",
+    "updatedAt": "2026-10-05T12:30:07.011Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a9",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "509",
+    "floor": 5,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.020Z",
+    "updatedAt": "2026-10-05T12:30:07.020Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92681",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "105",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.010Z",
+    "updatedAt": "2026-10-05T12:30:07.010Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92688",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "203",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.012Z",
+    "updatedAt": "2026-10-05T12:30:07.012Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9268c",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "207",
+    "floor": 2,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.013Z",
+    "updatedAt": "2026-10-05T12:30:07.013Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9268f",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "301",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92694",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "306",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92695",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "307",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92682",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "106",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.011Z",
+    "updatedAt": "2026-10-05T12:30:07.011Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92690",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "302",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92698",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "401",
+    "floor": 4,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9267e",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "102",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.010Z",
+    "updatedAt": "2026-10-05T12:30:07.010Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92684",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "108",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.011Z",
+    "updatedAt": "2026-10-05T12:30:07.011Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92691",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "303",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92692",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "304",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a1",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "501",
+    "floor": 5,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.019Z",
+    "updatedAt": "2026-10-05T12:30:07.019Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92689",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "204",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.012Z",
+    "updatedAt": "2026-10-05T12:30:07.012Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92696",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "308",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9269c",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "405",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.018Z",
+    "updatedAt": "2026-10-05T12:30:07.018Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a0",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "409",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.019Z",
+    "updatedAt": "2026-10-05T12:30:07.019Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92680",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "104",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.010Z",
+    "updatedAt": "2026-10-05T12:30:07.010Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92683",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "107",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.011Z",
+    "updatedAt": "2026-10-05T12:30:07.011Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92686",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "201",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.011Z",
+    "updatedAt": "2026-10-05T12:30:07.011Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9269a",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "403",
+    "floor": 4,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.017Z",
+    "updatedAt": "2026-10-05T12:30:07.017Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a6",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "506",
+    "floor": 5,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.020Z",
+    "updatedAt": "2026-10-05T12:30:07.020Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9268a",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "205",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.012Z",
+    "updatedAt": "2026-10-05T12:30:07.012Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9268b",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "206",
+    "floor": 2,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.012Z",
+    "updatedAt": "2026-10-05T12:30:07.012Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9268d",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "208",
+    "floor": 2,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.015Z",
+    "updatedAt": "2026-10-05T12:30:07.015Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9268e",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "209",
+    "floor": 2,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.015Z",
+    "updatedAt": "2026-10-05T12:30:07.015Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92693",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "305",
+    "floor": 3,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.016Z",
+    "updatedAt": "2026-10-05T12:30:07.016Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92699",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "402",
+    "floor": 4,
+    "type": "double",
+    "capacity": 2,
+    "occupied": 0,
+    "rent": 6000,
+    "facilities": [
+      "WiFi",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.017Z",
+    "updatedAt": "2026-10-05T12:30:07.017Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a2",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "502",
+    "floor": 5,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.019Z",
+    "updatedAt": "2026-10-05T12:30:07.019Z"
+  },
+  {
+    "_id": "6ac3984f8371d34131c926a8",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "508",
+    "floor": 5,
+    "type": "four",
+    "capacity": 4,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "WiFi",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.020Z",
+    "updatedAt": "2026-10-05T12:30:07.020Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9269e",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "407",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.018Z",
+    "updatedAt": "2026-10-05T12:30:07.018Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9267d",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "101",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 1,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [
+      "6aca05bf151b9e3225835070"
+    ],
+    "__v": 3,
+    "createdAt": "2026-10-05T12:30:07.007Z",
+    "updatedAt": "2026-10-10T09:35:49.266Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c92685",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "109",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 8000,
+    "facilities": [
+      "WiFi",
+      "Attached Bathroom",
+      "Study Table",
+      "Cupboard"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.011Z",
+    "updatedAt": "2026-10-05T12:30:07.011Z"
+  },
+  {
+    "_id": "6ac3984e8371d34131c9269d",
+    "hostel": "6ac3984e8371d34131c9267c",
+    "roomNumber": "406",
+    "floor": 4,
+    "type": "triple",
+    "capacity": 3,
+    "occupied": 0,
+    "rent": 5000,
+    "facilities": [
+      "WiFi",
+      "Cupboard",
+      "Common Bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "__v": 0,
+    "createdAt": "2026-10-05T12:30:07.018Z",
+    "updatedAt": "2026-10-05T12:30:07.018Z"
+  },
+  {
+    "_id": "6ac7da90e3fdc0ba91ac2e21",
+    "hostel": "6ac7d9e0e3fdc0ba91ac2e1f",
+    "roomNumber": "1",
+    "floor": 1,
+    "type": "single",
+    "capacity": 1,
+    "occupied": 0,
+    "rent": 4000,
+    "facilities": [
+      "wifi",
+      "ac",
+      "fullyfurnished",
+      "attached bathroom"
+    ],
+    "images": [],
+    "students": [],
+    "createdAt": "2026-10-08T18:01:52.300Z",
+    "updatedAt": "2026-10-08T18:01:52.300Z",
+    "__v": 0
+  }
+]

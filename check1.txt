@@ -1,0 +1,44 @@
+﻿===== HOSTELCLOUD CHECK 1 =====
+--- Backend files exist ---
+src\models\MessSubscription.js : True
+src\models\Leave.js : True
+src\models\Fine.js : True
+src\controllers\messController.js : True
+src\controllers\leaveController.js : True
+src\routes\messRoutes.js : True
+src\routes\leaveRoutes.js : True
+--- server.js mount ---
+server.js has /api/mess : System.Object[]
+server.js has /api/leave : System.Object[]
+--- billing / hostel mess ---
+billing.js messFee : True
+billing.js messDays : True
+Payment model messFee : True
+Hostel model mess : True
+Hostel model leaveRules : True
+--- Parents mobile ---
+roomController HC-PARENT : True
+User.js parentPhone : True
+RoomRequest.js parentPhone : True
+--- KYC ---
+roomRoutes HC-KYC : True
+--- Node syntax check ---
+MISSING   src\server.js : False
+SYNTAX OK  src\controllers\messController.js : True
+SYNTAX OK  src\controllers\leaveController.js : True
+SYNTAX OK  src\services\billing.js : True
+SYNTAX OK  src\controllers\roomController.js : True
+SYNTAX OK  src\routes\roomRoutes.js : True
+--- Frontend files ---
+frontend Mess : True
+frontend LeaveDesk : True
+frontend Leave : True
+frontend HcKit : True
+frontend Pro : True
+frontend StudentProfile : True
+Gate pass code present : False
+KycCard in frontend : True
+MessLeaveWidget in frontend : True
+--- Frontend build ---
+BUILD PASS : True
+===== DONE =====

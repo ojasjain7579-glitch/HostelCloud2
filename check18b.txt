@@ -1,0 +1,757 @@
+﻿=== StudentProfile.jsx ===
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import Layout from "../../components/common/Layout";
+import VerifyCard from "./VerifyCard";
+import { useAuth } from "../../context/AuthContext";
+import {
+  MdEmail, MdPhone, MdMeetingRoom, MdCalendarToday, MdEdit, MdClose, MdCheck,
+  MdCameraAlt, MdVerified, MdCurrencyRupee, MdLocationOn, MdBadge, MdReceiptLong,
+  MdArrowForward,
+} from "react-icons/md";
+
+const API = "http://localhost:5000";
+
+const StudentProfile = () => {
+  const { token, user, updateUser } = useAuth();
+  const [me, setMe] = useState(null);
+  const [room, setRoom] = useState(null);
+  const [rentInfo, setRentInfo] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ name: "", phone: "" });
+  const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const fileRef = useRef(null);
+
+  const headers = { Authorization: `Bearer ${token}` };
+
+  const load = async () => {
+    try {
+      const res = await fetch(`${API}/api/auth/me`, { headers, cache: "no-store" });
+      const data = await res.json();
+      if (res.ok) {
+        setMe(data);
+        setForm({ name: data.name || "", phone: data.phone || "" });
+        if (data.roomNumber) {
+          const rooms = await (await fetch(`${API}/api/rooms`)).json();
+          setRoom(Array.isArray(rooms) ? rooms.find((r) => r.roomNumber === data.roomNumber) || null : null);
+        }
+      }
+      const pr = await fetch(`${API}/api/payments/my`, { headers, cache: "no-store" });
+      const pays = await pr.json();
+      if (Array.isArray(pays)) {
+        const unpaid = pays.filter((p) => p.status !== "paid");
+        setRentInfo({ unpaid: unpaid.length, due: unpaid.reduce((s, p) => s + (p.totalPayable || p.amount), 0), total: pays.length });
+      }
+    } catch (err) {
+      setError("Could not load your profile.");
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const flash = (msg) => {
+    setSuccess(msg);
+    setTimeout(() => setSuccess(""), 3000);
+  };
+
+  const send = async (fd) => {
+    const res = await fetch(`${API}/api/auth/profile`, { method: "PUT", headers, body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Could not save");
+    setMe(data);
+    updateUser({ name: data.name, phone: data.phone, photo: data.photo });
+    return data;
+  };
+
+  const saveDetails = async () => {
+    setError("");
+    setSaving(true);
+    try {
+      const fd = new FormData();
+      fd.append("name", form.name);
+      fd.append("phone", form.phone);
+      await send(fd);
+      setEditing(false);
+      flash("Profile updated everywhere.");
+    } catch (err) {
+      setError(err.message);
+    }
+    setSaving(false);
+  };
+
+  const onPhoto = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Only JPG, PNG or WebP images are allowed");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Photo must be 2 MB or smaller");
+      return;
+    }
+    setError("");
+    setPhotoBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("photo", file);
+      await send(fd);
+      flash("Photo updated.");
+    } catch (err) {
+      setError(err.message);
+    }
+    setPhotoBusy(false);
+  };
+
+  if (loading) {
+    return (
+      <Layout title="My Profile">
+        <div className="text-center py-20 text-gray-400">
+          <div className="w-10 h-10 border-4 border-[#7DF9C1]/40 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+          Loading profile...
+        </div>
+      </Layout>
+    );
+  }
+
+  const p = me || user || {};
+  const joined = p.createdAt
+    ? new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+    : "-";
+
+  const rows = [
+    { icon: <MdBadge />, label: "Full name", value: p.name },
+    { icon: <MdEmail />, label: "Email", value: p.email },
+    { icon: <MdPhone />, label: "Mobile", value: p.phone || "Not added" },
+    { icon: <MdMeetingRoom />, label: "Room", value: p.roomNumber ? `Room ${p.roomNumber}` : "Not allotted yet" },
+    { icon: <MdCalendarToday />, label: "Member since", value: joined },
+  ];
+
+  return (
+    <Layout title="My Profile">
+      <div className="space-y-6">
+
+        {/* Hero */}
+        <div className="bg-[#0F1F1C] rounded-3xl p-8 md:p-10 text-white relative overflow-hidden hc-pop-in">
+          <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#7DF9C1]/10 hc-glow" />
+          <div className="absolute right-28 bottom-0 w-24 h-24 rounded-full bg-[#FFC93C]/10" />
+          <div className="relative z-10 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+            <div className="relative flex-shrink-0 hc-float">
+              <div className="w-32 h-32 rounded-full border-4 border-[#7DF9C1] overflow-hidden bg-[#16302B] flex items-center justify-center text-5xl font-extrabold text-[#7DF9C1]">
+                {p.photo ? (
+                  <img src={`${API}/uploads/profiles/${p.photo}`} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  (p.name || "?").charAt(0).toUpperCase()
+                )}
+              </div>
+              <button
+                onClick={() => fileRef.current && fileRef.current.click()}
+                disabled={photoBusy}
+                className="absolute bottom-0 right-0 w-10 h-10 rounded-full bg-[#7DF9C1] text-[#0F1F1C] flex items-center justify-center text-xl shadow-lg hover:brightness-95 disabled:opacity-60"
+                title="Change photo"
+              >
+                {photoBusy ? <span className="w-4 h-4 border-2 border-[#0F1F1C] border-t-transparent rounded-full animate-spin" /> : <MdCameraAlt />}
+              </button>
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onPhoto} />
+            </div>
+            <div>
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">{p.name}</h2>
+              <p className="text-white/50 text-sm mt-1 capitalize">{p.role} &middot; HostelCloud</p>
+              <div className="flex flex-wrap gap-2 mt-3 justify-center sm:justify-start">
+                <span className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full ${p.isVerified ? "bg-[#7DF9C1] text-[#0F1F1C]" : "bg-white/10 text-white/70"}`}>
+                  <MdVerified /> {p.isVerified ? "Verified" : "Not verified yet"}
+                </span>
+                {p.roomNumber && (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full bg-[#FFC93C] text-[#0F1F1C]">
+                    <MdMeetingRoom /> Room {p.roomNumber}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
+        {success && <div className="bg-[#7DF9C1]/30 border border-[#7DF9C1] text-[#0F5C3F] text-sm font-semibold rounded-xl px-4 py-3">{success}</div>}
+
+        <VerifyCard me={p} token={token} onVerified={(c) => { setMe((m) => ({ ...(m || {}), ...c })); updateUser(c); }} />
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Details */}
+          <div className="card lg:col-span-2 hc-pop-in" style={{ animationDelay: "80ms" }}>
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="font-extrabold text-[#0F1F1C]">Personal details</h3>
+              {!editing ? (
+                <button onClick={() => { setEditing(true); setError(""); }} className="flex items-center gap-1.5 text-sm font-bold bg-[#0F1F1C] text-white px-4 py-2 rounded-full hover:bg-[#16302B]">
+                  <MdEdit /> Edit
+                </button>
+              ) : (
+                <button onClick={() => { setEditing(false); setForm({ name: p.name || "", phone: p.phone || "" }); setError(""); }} className="flex items-center gap-1.5 text-sm font-bold border border-gray-300 text-gray-600 px-4 py-2 rounded-full hover:bg-gray-50">
+                  <MdClose /> Cancel
+                </button>
+              )}
+            </div>
+
+            {editing ? (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Full name</label>
+                  <input className="input-field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Mobile (10 digits)</label>
+                  <input
+                    className="input-field"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "") })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Email</label>
+                  <input className="input-field bg-gray-50" value={p.email || ""} disabled />
+                  <p className="text-xs text-gray-400 mt-1">Email can be changed after OTP verification (coming soon).</p>
+                </div>
+                <button onClick={saveDetails} disabled={saving} className="btn-accent w-full flex items-center justify-center gap-2">
+                  {saving ? "Saving..." : <><MdCheck /> Save changes</>}
+                </button>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {rows.map((r, i) => (
+                  <div key={r.label} style={{ animationDelay: `${120 + i * 50}ms` }} className="hc-pop-in flex items-center gap-4 py-3.5">
+                    <span className="w-10 h-10 rounded-xl bg-[#7DF9C1]/30 text-[#0F5C3F] flex items-center justify-center text-xl flex-shrink-0">{r.icon}</span>
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-400">{r.label}</p>
+                      <p className="font-bold text-[#0F1F1C] truncate">{r.value}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Side cards */}
+          <div className="space-y-6">
+            <div className="rounded-2xl p-5 bg-[#7DF9C1] hc-pop-in stat-pop" style={{ animationDelay: "140ms" }}>
+              <div className="w-11 h-11 rounded-xl bg-[#0F1F1C] text-[#7DF9C1] flex items-center justify-center text-xl mb-3"><MdMeetingRoom /></div>
+              <p className="text-[#0F1F1C]/60 text-xs font-semibold">My room</p>
+              {room ? (
+                <>
+                  <p className="text-2xl font-extrabold text-[#0F1F1C]">Room {room.roomNumber}</p>
+                  <p className="text-sm text-[#0F1F1C]/70 flex items-center gap-1 mt-1 capitalize"><MdLocationOn /> Floor {room.floor} &middot; {room.type} sharing</p>
+                  <p className="text-sm font-bold text-[#0F1F1C] flex items-center mt-1"><MdCurrencyRupee className="text-xs" />{room.rent.toLocaleString("en-IN")} / month</p>
+                  <Link to="/student/my-room" className="inline-flex items-center gap-1 text-sm font-bold text-[#0F1F1C] mt-3 hover:underline">View room <MdArrowForward /></Link>
+                </>
+              ) : (
+                <>
+                  <p className="text-lg font-extrabold text-[#0F1F1C]">Not allotted yet</p>
+                  <Link to="/student/rooms" className="inline-flex items-center gap-1 text-sm font-bold text-[#0F1F1C] mt-2 hover:underline">Browse rooms <MdArrowForward /></Link>
+                </>
+              )}
+            </div>
+
+            <div className="rounded-2xl p-5 bg-[#0F1F1C] text-white hc-pop-in stat-pop" style={{ animationDelay: "200ms" }}>
+              <div className="w-11 h-11 rounded-xl bg-[#FFC93C] text-[#0F1F1C] flex items-center justify-center text-xl mb-3"><MdReceiptLong /></div>
+              <p className="text-white/50 text-xs font-semibold">Rent status</p>
+              {rentInfo && rentInfo.unpaid > 0 ? (
+                <>
+                  <p className="text-2xl font-extrabold flex items-center"><MdCurrencyRupee className="text-[#7DF9C1]" />{rentInfo.due.toLocaleString("en-IN")} due</p>
+                  <p className="text-sm text-white/50 mt-1">{rentInfo.unpaid} bill(s) pending</p>
+                </>
+              ) : (
+                <p className="text-2xl font-extrabold text-[#7DF9C1]">{rentInfo && rentInfo.total > 0 ? "All paid" : "No bills yet"}</p>
+              )}
+              <Link to="/student/rent-payment" className="inline-flex items-center gap-1 text-sm font-bold text-[#7DF9C1] mt-3 hover:underline">Open rent page <MdArrowForward /></Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+};
+
+export default StudentProfile;
+
+=== MyBookings.jsx ===
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import {
+  MdBookOnline, MdCheckCircle, MdCancel, MdPending, MdMeetingRoom,
+  MdCurrencyRupee, MdInfo, MdArrowForward,
+} from "react-icons/md";
+
+const STATUS = {
+  pending: { label: "Pending", icon: <MdPending />, chip: "bg-[#FFC93C]/20 text-[#8a6400]", bar: "bg-[#FFC93C]" },
+  approved: { label: "Approved", icon: <MdCheckCircle />, chip: "bg-[#7DF9C1]/40 text-[#0F5C3F]", bar: "bg-[#7DF9C1]" },
+  rejected: { label: "Rejected", icon: <MdCancel />, chip: "bg-[#FF6A3D]/15 text-[#C2410C]", bar: "bg-[#FF6A3D]" },
+};
+
+const MyBookings = () => {
+  const { token } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await fetch("http://localhost:5000/api/room-requests/my", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed");
+        setRequests(data);
+      } catch (err) {
+        setError("Could not load your bookings.");
+      }
+      setLoading(false);
+    };
+    load();
+  }, []);
+
+  const count = (s) => requests.filter((r) => r.status === s).length;
+  const shown = filter === "all" ? requests : requests.filter((r) => r.status === filter);
+
+  const stats = [
+    { key: "all", label: "Total", value: requests.length },
+    { key: "pending", label: "Pending", value: count("pending") },
+    { key: "approved", label: "Approved", value: count("approved") },
+    { key: "rejected", label: "Rejected", value: count("rejected") },
+  ];
+
+  return (
+    <Layout title="My Bookings">
+      <div className="space-y-6">
+        <div className="bg-[#0F1F1C] rounded-2xl p-6 relative overflow-hidden hc-pop-in">
+          <div className="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-[#7DF9C1]/10" />
+          <div className="flex items-center gap-4 relative">
+            <div className="w-12 h-12 rounded-2xl bg-[#7DF9C1] text-[#0F1F1C] flex items-center justify-center text-2xl hc-float">
+              <MdBookOnline />
+            </div>
+            <div>
+              <h2 className="text-white text-xl font-bold">Your room requests</h2>
+              <p className="text-white/50 text-sm">Track every request you have sent to the warden</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {stats.map((s, i) => (
+            <button
+              key={s.key}
+              onClick={() => setFilter(s.key)}
+              style={{ animationDelay: `${i * 60}ms` }}
+              className={`hc-pop-in stat-pop text-left rounded-2xl p-4 border transition-colors ${
+                filter === s.key
+                  ? "bg-[#0F1F1C] border-[#0F1F1C] text-white"
+                  : "bg-white border-gray-200 text-[#0F1F1C]"
+              }`}
+            >
+              <p className={`text-xs font-semibold ${filter === s.key ? "text-[#7DF9C1]" : "text-gray-400"}`}>{s.label}</p>
+              <p className="text-3xl font-extrabold mt-1">{s.value}</p>
+            </button>
+          ))}
+        </div>
+
+        {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-400">
+            <div className="w-10 h-10 border-4 border-[#7DF9C1]/40 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+            Loading bookings...
+          </div>
+        ) : shown.length === 0 ? (
+          <div className="card text-center py-16">
+            <MdMeetingRoom className="text-6xl text-gray-200 mx-auto mb-3 hc-float" />
+            <p className="font-bold text-[#0F1F1C] text-lg mb-1">
+              {requests.length === 0 ? "No requests yet" : "Nothing in this filter"}
+            </p>
+            <p className="text-gray-400 text-sm mb-5">
+              {requests.length === 0 ? "Pick a room and send your first request." : "Try another filter above."}
+            </p>
+            {requests.length === 0 && (
+              <Link to="/student/rooms" className="btn-accent inline-flex items-center gap-2 text-sm">
+                Browse rooms <MdArrowForward />
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {shown.map((r, i) => {
+              const cfg = STATUS[r.status] || STATUS.pending;
+              return (
+                <div
+                  key={r._id}
+                  style={{ animationDelay: `${i * 70}ms` }}
+                  className="hc-pop-in bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden hc-tilt-card flex"
+                >
+                  <div className={`w-1.5 ${cfg.bar}`} />
+                  <div className="flex-1 p-5">
+                    <div className="flex items-start justify-between gap-3 mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-[#0F1F1C] text-[#7DF9C1] flex items-center justify-center text-xl">
+                          <MdMeetingRoom />
+                        </div>
+                        <div>
+                          <p className="font-bold text-[#0F1F1C]">Room {r.room?.roomNumber || "-"}</p>
+                          <p className="text-xs text-gray-400">
+                            Sent on {new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                          </p>
+                        </div>
+                      </div>
+                      <span className={`flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full ${cfg.chip}`}>
+                        {cfg.icon} {cfg.label}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3 bg-[#F5F7F2] rounded-xl p-3 text-sm mb-3">
+                      <div>
+                        <p className="text-gray-400 text-xs">Floor</p>
+                        <p className="font-semibold text-[#0F1F1C]">{r.room?.floor ?? "-"}</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-400 text-xs">Type</p>
+                        <p className="font-semibold text-[#0F1F1C] capitalize">{r.room?.type} sharing</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-400 text-xs">Rent / month</p>
+                        <p className="font-semibold text-[#0F1F1C] flex items-center">
+                          <MdCurrencyRupee className="text-xs" />{(r.room?.rent || 0).toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                    </div>
+
+                    {r.reason && (
+                      <p className="text-sm text-gray-500 mb-2">
+                        <span className="font-semibold text-[#0F1F1C]">Reason:</span> {r.reason}
+                      </p>
+                    )}
+                    {r.message && (
+                      <p className="text-sm text-gray-500 mb-2">
+                        <span className="font-semibold text-[#0F1F1C]">Your message:</span> {r.message}
+                      </p>
+                    )}
+                    {r.wardenNote && (
+                      <div className={`text-xs px-3 py-2 rounded-lg flex items-start gap-2 mt-2 ${
+                        r.status === "approved" ? "bg-[#7DF9C1]/30 text-[#0F5C3F]" : "bg-[#FF6A3D]/10 text-[#C2410C]"
+                      }`}>
+                        <MdInfo className="mt-0.5 flex-shrink-0" />
+                        <span><span className="font-bold">Warden note:</span> {r.wardenNote}</span>
+                      </div>
+                    )}
+                    {r.status === "approved" && (
+                      <Link to="/student/my-room" className="inline-flex items-center gap-1 text-sm font-bold text-[#0F1F1C] mt-3 hover:underline">
+                        View my room <MdArrowForward />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </Layout>
+  );
+};
+
+export default MyBookings;
+=== StudentDashboard.jsx ===
+import { useState, useEffect } from 'react'
+import Layout from '../../components/common/Layout'
+import { useAuth } from '../../context/AuthContext'
+import { Link } from 'react-router-dom'
+import {
+  MdMeetingRoom, MdPayment, MdReport, MdCampaign,
+  MdCheckCircle, MdPending, MdCancel, MdAdd,
+  MdPeople, MdArrowForward, MdHome, MdSend,
+} from 'react-icons/md'
+
+function RoomIcon() {
+  return (
+    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+      <rect width="48" height="48" rx="14" fill="#7DF9C1" />
+      <path d="M12 26 L24 15 L36 26 V33 a2 2 0 0 1 -2 2 H14 a2 2 0 0 1 -2 -2 Z" fill="#0F1F1C" />
+      <rect x="21" y="26" width="6" height="9" rx="1" fill="#7DF9C1" />
+      <circle cx="30" cy="12" r="4" fill="#FFC93C">
+        <animate attributeName="opacity" values="1;0.5;1" dur="2.5s" repeatCount="indefinite" />
+      </circle>
+    </svg>
+  )
+}
+
+const StudentDashboard = () => {
+  const { user, token } = useAuth()
+  const [myRoom, setMyRoom] = useState(null)
+  const [roomLoading, setRoomLoading] = useState(true)
+  const [rentStatus, setRentStatus] = useState('...')
+  const [activeComplaints, setActiveComplaints] = useState(0)
+  const [notices, setNotices] = useState([])
+  const [noticesLoading, setNoticesLoading] = useState(true)
+
+  useEffect(() => {
+    fetchMyRoom()
+    fetchRentStatus()
+    fetchComplaints()
+    fetchNotices()
+  }, [])
+
+  const fetchRentStatus = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/payments/my', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      if (!Array.isArray(data) || data.length === 0) {
+        setRentStatus('No dues')
+        return
+      }
+      if (data.some((p) => p.status === 'overdue')) setRentStatus('Overdue')
+      else if (data.some((p) => p.status === 'pending')) setRentStatus('Pending')
+      else setRentStatus('Paid')
+    } catch (err) {
+      setRentStatus('No dues')
+    }
+  }
+
+  const fetchMyRoom = async () => {
+    setRoomLoading(true)
+    try {
+      const res = await fetch('http://localhost:5000/api/room-requests/my', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      const approved = Array.isArray(data) ? data.find((r) => r.status === 'approved') : null
+      // HC-ROOMSRC: the student's real roomNumber is the source of truth (works for offers, requests, moves, removals)
+      let found = approved || null
+      try {
+        const meRes = await fetch('http://localhost:5000/api/auth/me', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+        if (meRes.ok) {
+          const me = await meRes.json()
+          if (me && me.roomNumber) {
+            let roomObj = null
+            try {
+              const rr = await fetch('http://localhost:5000/api/rooms', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+              const list = rr.ok ? await rr.json() : []
+              roomObj = Array.isArray(list) ? list.find((x) => String(x.roomNumber) === String(me.roomNumber)) : null
+            } catch (e) {}
+            found = { status: 'approved', room: roomObj || { roomNumber: me.roomNumber } }
+          } else {
+            found = null
+          }
+        }
+      } catch (e) {}
+      setMyRoom(found)
+    } catch (err) {
+      setMyRoom(null)
+    } finally {
+      setRoomLoading(false)
+    }
+  }
+
+  const fetchComplaints = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/complaints/my', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      if (Array.isArray(data)) {
+        setActiveComplaints(data.filter((c) => c.status !== 'resolved').length)
+      }
+    } catch (err) {
+      setActiveComplaints(0)
+    }
+  }
+
+  const fetchNotices = async () => {
+    setNoticesLoading(true)
+    try {
+      const res = await fetch('http://localhost:5000/api/notices', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      setNotices(Array.isArray(data) ? data.slice(0, 3) : [])
+    } catch (err) {
+      setNotices([])
+    } finally {
+      setNoticesLoading(false)
+    }
+  }
+
+  const stats = [
+    {
+      label: 'Room Number',
+      value: roomLoading ? '...' : (myRoom ? myRoom.room.roomNumber : 'Not Allotted'),
+      icon: <MdMeetingRoom />,
+      tone: 'bg-[#7DF9C1] text-[#0F1F1C]',
+      link: myRoom ? '/student/my-room' : '/student/rooms',
+    },
+    {
+      label: 'Rent Status',
+      value: roomLoading ? '...' : (!myRoom ? 'No room yet' : rentStatus),
+      icon: <MdPayment />,
+      tone: 'bg-[#0F1F1C] text-white',
+      link: '/student/rent-payment',
+    },
+    {
+      label: 'Active Complaints',
+      value: activeComplaints,
+      icon: <MdReport />,
+      tone: 'bg-[#FFC93C] text-[#0F1F1C]',
+      link: '/student/complaint',
+    },
+    {
+      label: 'Notices',
+      value: notices.length,
+      icon: <MdCampaign />,
+      tone: 'bg-[#FF6A3D] text-white',
+      link: '/student/notice-board',
+    },
+  ]
+
+  const priorityColor = {
+    info: 'border-l-[#7DF9C1] bg-[#7DF9C1]/10',
+    important: 'border-l-[#FFC93C] bg-[#FFC93C]/10',
+    urgent: 'border-l-[#FF6A3D] bg-[#FF6A3D]/10',
+  }
+
+  return (
+    <Layout title="Dashboard">
+      <div className="space-y-6">
+
+        <div className="bg-[#0F1F1C] rounded-2xl p-6 text-white flex items-center justify-between overflow-hidden relative">
+          <div className="relative z-10">
+            <h2 className="font-display text-2xl mb-1">
+              Welcome back, {user?.name?.split(' ')[0]} 👋
+            </h2>
+            <p className="text-white/50 text-sm">
+              {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            </p>
+          </div>
+          <div className="hidden md:flex items-center gap-3 relative z-10">
+            <RoomIcon />
+            <div>
+              <p className="text-white/40 text-xs">Your Hostel</p>
+              <p className="text-[#7DF9C1] font-display text-lg">HostelCloud HQ</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {stats.map((stat, i) => (
+            <Link
+              key={stat.label}
+              to={stat.link}
+              className="stat-pop bg-white rounded-xl shadow-sm hover:shadow-md border border-gray-100 p-5 flex items-center gap-4"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              <div className={`${stat.tone} p-3 rounded-xl text-2xl`}>
+                {stat.icon}
+              </div>
+              <div>
+                <p className="text-gray-500 text-xs font-medium">{stat.label}</p>
+                <p className="text-xl font-bold text-gray-800">{stat.value}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+
+          <div className="lg:col-span-2 card">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <MdPeople className="text-[#0E9F6E] text-xl" />
+                <h3 className="font-bold text-gray-800">Visitors</h3>
+              </div>
+              <Link to="/student/my-visitors" className="btn-accent text-sm py-2 px-4 flex items-center gap-2">
+                <MdAdd /> Manage Visitors
+              </Link>
+            </div>
+            <p className="text-sm text-gray-500">
+              Add a visitor request, track its approval status and see your warden's notes from the Visitors page.
+            </p>
+
+            <div className="mt-5 pt-5 border-t border-gray-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MdSend className="text-[#0E9F6E] text-xl" />
+                <h3 className="font-bold text-gray-800">Room Offers</h3>
+              </div>
+              <Link to="/student/room-offers" className="text-sm font-semibold text-[#0E9F6E] hover:underline flex items-center gap-1">
+                Check offers <MdArrowForward />
+              </Link>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+
+            <div className="card">
+              <h3 className="font-bold text-gray-800 mb-4">Quick Actions</h3>
+              <div className="space-y-2">
+                {[
+                  { label: 'Browse Rooms', link: '/student/rooms' },
+                  { label: 'Pay Rent', link: '/student/rent-payment' },
+                  { label: 'File Complaint', link: '/student/complaint' },
+                  { label: 'View Notices', link: '/student/notice-board' },
+                  { label: 'My Profile', link: '/student/profile' },
+                ].map((item) => (
+                  <Link
+                    key={item.label}
+                    to={item.link}
+                    className="flex items-center justify-between px-4 py-2.5 rounded-lg hover:bg-[#7DF9C1]/10 border border-gray-100 transition-colors group"
+                  >
+                    <span className="text-sm font-medium text-[#0F1F1C]">{item.label}</span>
+                    <MdArrowForward className="text-gray-300 group-hover:text-[#0E9F6E] text-sm transition-colors" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-bold text-gray-800">Recent Notices</h3>
+                <Link to="/student/notice-board" className="text-xs text-[#0E9F6E] font-semibold hover:underline">
+                  View all
+                </Link>
+              </div>
+              <div className="space-y-3">
+                {noticesLoading ? (
+                  <p className="text-sm text-gray-400">Loading...</p>
+                ) : notices.length === 0 ? (
+                  <p className="text-sm text-gray-400">No notices yet.</p>
+                ) : (
+                  notices.map((notice) => (
+                    <div
+                      key={notice._id}
+                      className={`border-l-4 pl-3 py-2 rounded-r-lg ${priorityColor[notice.priority] || priorityColor.info}`}
+                    >
+                      <p className="text-sm font-medium text-gray-800">{notice.title}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {new Date(notice.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </Layout>
+  )
+}
+
+export default StudentDashboard

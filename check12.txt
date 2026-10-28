@@ -1,0 +1,19 @@
+﻿PASS 31 Jan -> due 28 Feb
+PASS 31 Jan -> cycle 2 due 31 Mar
+PASS 15 Oct -> due 15 Nov
+PASS period label 15 Oct - 14 Nov
+PASS on due day: 0 late
+PASS 1 sec after due: 1 day = 100
+PASS 25h after due: 2 days = 200
+
+LOGIC OK
+
+Allotted students: 4
+- Ojas jain | room 605 | allotted 8 Oct 2026 | bills due by now: 0 | already created: 0
+- Virat | room 201 | allotted 20 Aug 2026 | bills due by now: 1 | already created: 0
+    cycle 1: 20 Aug 2026 - 19 Sept 2026 | due 20 Sept 2026 | late now: Rs. 2000
+- Khusi fuleriya | room 104 | allotted 4 Oct 2026 | bills due by now: 0 | already created: 0
+- Ojas jain | room 101 | allotted 9 Oct 2026 | bills due by now: 0 | already created: 0
+
+Old manual unpaid bills (no cycle): 1
+  - november 2025 | Rs. 8500

@@ -1,0 +1,273 @@
+﻿=== WardenBanner.jsx ===
+import { useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { MdVerified, MdApartment } from "react-icons/md";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+export default function WardenBanner() {
+  const { user, token, updateUser } = useAuth();
+  const [name, setName] = useState(user && user.hostelName ? user.hostelName : "");
+
+  // Older saved logins may not have the hostel name yet: fetch it once
+  useEffect(() => {
+    if (name || !token) return;
+    fetch(`${API}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => {
+        if (me && me.hostelName) {
+          setName(me.hostelName);
+          updateUser({ hostelName: me.hostelName, hostel: me.hostel });
+        }
+      })
+      .catch(() => {});
+  }, [name, token]);
+
+  const first = user && user.name ? user.name.split(" ")[0] : "";
+
+  return (
+    <>
+      <style>{`
+        @keyframes wbPop{0%{opacity:0;transform:translateY(14px) scale(.97)}100%{opacity:1;transform:none}}
+        @keyframes wbShine{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(320%) skewX(-20deg)}}
+        @keyframes wbSpin{to{transform:rotate(360deg)}}
+        @keyframes wbTick{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+        @keyframes wbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+        .wb-card{animation:wbPop .6s cubic-bezier(.2,.8,.2,1) both}
+        .wb-shine{animation:wbShine 4.5s ease-in-out 1s infinite}
+        .wb-halo{animation:wbSpin 9s linear infinite}
+        .wb-tick{animation:wbTick .7s .4s cubic-bezier(.2,.8,.2,1) both}
+        .wb-float{animation:wbFloat 3.2s ease-in-out infinite}
+        .wb-line{animation:wbPop .6s .25s cubic-bezier(.2,.8,.2,1) both}
+        @media (prefers-reduced-motion: reduce){.wb-card,.wb-shine,.wb-halo,.wb-tick,.wb-float,.wb-line{animation:none!important}}
+      `}</style>
+
+      <div className="wb-card relative overflow-hidden rounded-3xl bg-[#0F1F1C] text-white p-6 md:p-8 mb-6" style={{ border: "3px solid #7DF9C1", boxShadow: "6px 6px 0 #7DF9C1" }}>
+        <div className="wb-shine pointer-events-none absolute inset-y-0 left-0 w-1/5 bg-white/10" />
+        <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#7DF9C1]/10" />
+        <div className="absolute right-16 -bottom-12 w-32 h-32 rounded-full bg-[#FFC93C]/10" />
+
+        <div className="relative flex items-center gap-5 flex-wrap">
+          <div className="wb-float relative w-20 h-20 flex-shrink-0">
+            <div className="wb-halo absolute inset-0 rounded-full" style={{ border: "3px dashed #7DF9C1" }} />
+            <div className="absolute inset-2 rounded-full bg-[#7DF9C1] text-[#0F1F1C] flex items-center justify-center">
+              <MdVerified className="wb-tick text-4xl" />
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            {first && <p className="wb-line text-[#7DF9C1] text-lg" style={{ fontFamily: "'Caveat', cursive" }}>Welcome back, {first}</p>}
+            <h2 className="wb-line text-2xl md:text-4xl font-extrabold leading-tight flex items-center gap-2 flex-wrap" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>
+              <MdApartment className="text-[#FFC93C]" /> {name || "Your hostel"}
+            </h2>
+            <span className="wb-line inline-flex items-center gap-1.5 mt-3 bg-[#7DF9C1] text-[#0F1F1C] text-xs md:text-sm font-extrabold px-4 py-1.5 rounded-full">
+              <MdVerified /> Verified Warden Â· Appointed by Admin
+            </span>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+=== StudentDashboard.jsx (first 120 lines) ===
+FILE: src\pages\student\StudentDashboard.jsx
+import { useState, useEffect } from 'react'
+import Layout from '../../components/common/Layout'
+import { useAuth } from '../../context/AuthContext'
+import { Link } from 'react-router-dom'
+import {
+  MdMeetingRoom, MdPayment, MdReport, MdCampaign,
+  MdCheckCircle, MdPending, MdCancel, MdAdd,
+  MdPeople, MdArrowForward, MdHome, MdSend,
+} from 'react-icons/md'
+
+function RoomIcon() {
+  return (
+    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+      <rect width="48" height="48" rx="14" fill="#7DF9C1" />
+      <path d="M12 26 L24 15 L36 26 V33 a2 2 0 0 1 -2 2 H14 a2 2 0 0 1 -2 -2 Z" fill="#0F1F1C" />
+      <rect x="21" y="26" width="6" height="9" rx="1" fill="#7DF9C1" />
+      <circle cx="30" cy="12" r="4" fill="#FFC93C">
+        <animate attributeName="opacity" values="1;0.5;1" dur="2.5s" repeatCount="indefinite" />
+      </circle>
+    </svg>
+  )
+}
+
+const StudentDashboard = () => {
+  const { user, token } = useAuth()
+  const [myRoom, setMyRoom] = useState(null)
+  const [roomLoading, setRoomLoading] = useState(true)
+  const [rentStatus, setRentStatus] = useState('...')
+  const [activeComplaints, setActiveComplaints] = useState(0)
+  const [notices, setNotices] = useState([])
+  const [noticesLoading, setNoticesLoading] = useState(true)
+
+  useEffect(() => {
+    fetchMyRoom()
+    fetchRentStatus()
+    fetchComplaints()
+    fetchNotices()
+  }, [])
+
+  const fetchRentStatus = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/payments/my', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      if (!Array.isArray(data) || data.length === 0) {
+        setRentStatus('No dues')
+        return
+      }
+      if (data.some((p) => p.status === 'overdue')) setRentStatus('Overdue')
+      else if (data.some((p) => p.status === 'pending')) setRentStatus('Pending')
+      else setRentStatus('Paid')
+    } catch (err) {
+      setRentStatus('No dues')
+    }
+  }
+
+  const fetchMyRoom = async () => {
+    setRoomLoading(true)
+    try {
+      const res = await fetch('http://localhost:5000/api/room-requests/my', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      const approved = data.find((r) => r.status === 'approved')
+      setMyRoom(approved || null)
+    } catch (err) {
+      setMyRoom(null)
+    } finally {
+      setRoomLoading(false)
+    }
+  }
+
+  const fetchComplaints = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/complaints/my', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      if (Array.isArray(data)) {
+        setActiveComplaints(data.filter((c) => c.status !== 'resolved').length)
+      }
+    } catch (err) {
+      setActiveComplaints(0)
+    }
+  }
+
+  const fetchNotices = async () => {
+    setNoticesLoading(true)
+    try {
+      const res = await fetch('http://localhost:5000/api/notices', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      setNotices(Array.isArray(data) ? data.slice(0, 3) : [])
+    } catch (err) {
+      setNotices([])
+    } finally {
+      setNoticesLoading(false)
+    }
+  }
+
+  const stats = [
+    {
+      label: 'Room Number',
+      value: roomLoading ? '...' : (myRoom ? myRoom.room.roomNumber : 'Not Allotted'),
+      icon: <MdMeetingRoom />,
+      tone: 'bg-[#7DF9C1] text-[#0F1F1C]',
+      link: myRoom ? '/student/my-room' : '/student/rooms',
+    },
+    {
+      label: 'Rent Status',
+      value: roomLoading ? '...' : (!myRoom ? 'No room yet' : rentStatus),
+      icon: <MdPayment />,
+      tone: 'bg-[#0F1F1C] text-white',
+      link: '/student/rent-payment',
+    },
+    {
+      label: 'Active Complaints',
+      value: activeComplaints,
+=== auth routes ===
+router.post("/register-start", registerStart);
+router.post("/register-verify", registerVerify);
+router.post("/register", (req, res) => res.status(410).json({ message: "Please use the Sign up page. A code is sent to your email first." }));
+router.post("/login", loginUser);
+router.post("/google", googleLogin);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password", resetPassword);
+router.get("/me", protect, getMe);
+router.put("/profile", protect, uploadProfilePhoto, updateProfile);
+router.post("/send-otp", protect, sendOtp);
+router.post("/verify-otp", protect, verifyOtp);
+=== AuthContext (first 70 lines) ===
+import { createContext, useContext, useState, useEffect } from "react";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    const storedToken = localStorage.getItem("token");
+    if (storedUser && storedToken) {
+      setUser(JSON.parse(storedUser));
+      setToken(storedToken);
+      // Pull fresh data (room, name, phone, photo) so the old localStorage copy never goes stale
+      fetch("http://localhost:5000/api/auth/me", {
+        headers: { Authorization: `Bearer ${storedToken}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((fresh) => {
+          if (fresh) {
+            setUser((prev) => {
+              const merged = { ...(prev || {}), ...fresh };
+              localStorage.setItem("user", JSON.stringify(merged));
+              return merged;
+            });
+          }
+        })
+        .catch(() => {});
+    }
+    setLoading(false);
+  }, []);
+
+  const login = (userData, authToken) => {
+    setUser(userData);
+    setToken(authToken);
+    localStorage.setItem("user", JSON.stringify(userData));
+    localStorage.setItem("token", authToken);
+  };
+
+  // Merge changed fields (name, phone, photo...) into the logged-in user everywhere
+  const updateUser = (changes) => {
+    setUser((prev) => {
+      const merged = { ...(prev || {}), ...changes };
+      localStorage.setItem("user", JSON.stringify(merged));
+      return merged;
+    });
+  };
+
+  const logout = () => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, token, login, logout, updateUser, loading }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
+}

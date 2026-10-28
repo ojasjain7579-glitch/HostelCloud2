@@ -13,6 +13,21 @@ export function AuthProvider({ children }) {
     if (storedUser && storedToken) {
       setUser(JSON.parse(storedUser));
       setToken(storedToken);
+      // Pull fresh data (room, name, phone, photo) so the old localStorage copy never goes stale
+      fetch("http://localhost:5000/api/auth/me", {
+        headers: { Authorization: `Bearer ${storedToken}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((fresh) => {
+          if (fresh) {
+            setUser((prev) => {
+              const merged = { ...(prev || {}), ...fresh };
+              localStorage.setItem("user", JSON.stringify(merged));
+              return merged;
+            });
+          }
+        })
+        .catch(() => {});
     }
     setLoading(false);
   }, []);
@@ -24,6 +39,15 @@ export function AuthProvider({ children }) {
     localStorage.setItem("token", authToken);
   };
 
+  // Merge changed fields (name, phone, photo...) into the logged-in user everywhere
+  const updateUser = (changes) => {
+    setUser((prev) => {
+      const merged = { ...(prev || {}), ...changes };
+      localStorage.setItem("user", JSON.stringify(merged));
+      return merged;
+    });
+  };
+
   const logout = () => {
     setUser(null);
     setToken(null);
@@ -32,7 +56,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, login, logout, updateUser, loading }}>
       {children}
     </AuthContext.Provider>
   );

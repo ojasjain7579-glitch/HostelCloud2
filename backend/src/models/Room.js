@@ -2,10 +2,10 @@
 
 const roomSchema = new mongoose.Schema(
   {
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
     roomNumber: {
       type: String,
       required: true,
-      unique: true,
     },
     floor: {
       type: Number,
@@ -32,6 +32,7 @@ const roomSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    images: { type: [String], default: [] },
     students: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -52,4 +53,9 @@ roomSchema.virtual("status").get(function () {
 roomSchema.set("toJSON", { virtuals: true });
 roomSchema.set("toObject", { virtuals: true });
 
+roomSchema.index({ hostel: 1, roomNumber: 1 }, { unique: true });
+
 module.exports = mongoose.model("Room", roomSchema);
+
+
+

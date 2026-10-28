@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from "react";
 import Layout from "../../components/common/Layout";
+import PageBanner from "../../components/common/PageBanner";
 import { useAuth } from "../../context/AuthContext";
 import {
   MdPerson, MdMeetingRoom, MdCheckCircle, MdCancel, MdPending,
@@ -18,6 +19,44 @@ const BookingRequests = () => {
   const [wardenNote, setWardenNote] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [kycRequest, setKycRequest] = useState(null);
+  const [kycImageUrl, setKycImageUrl] = useState("");
+  const [kycLoading, setKycLoading] = useState(false);
+  const [kycError, setKycError] = useState("");
+
+  const openKyc = async (req) => {
+    setKycRequest(req);
+    setKycImageUrl("");
+    setKycError("");
+    setKycLoading(true);
+    try {
+      const res = await fetch(`http://localhost:5000/api/room-requests/${req._id}/kyc-image`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        let msg = "Could not load image";
+        try {
+          const d = await res.json();
+          msg = d.message || msg;
+        } catch (e) {}
+        setKycError(msg);
+        setKycLoading(false);
+        return;
+      }
+      const blob = await res.blob();
+      setKycImageUrl(URL.createObjectURL(blob));
+    } catch (err) {
+      setKycError("Server error. Please try again.");
+    }
+    setKycLoading(false);
+  };
+
+  const closeKyc = () => {
+    if (kycImageUrl) URL.revokeObjectURL(kycImageUrl);
+    setKycImageUrl("");
+    setKycRequest(null);
+    setKycError("");
+  };
 
   useEffect(() => {
     fetchRequests();
@@ -77,18 +116,18 @@ const BookingRequests = () => {
   const statusBadge = (status) => {
     if (status === "approved")
       return (
-        <span className="flex items-center gap-1 bg-green-100 text-green-700 text-xs font-semibold px-2.5 py-1 rounded-full">
+        <span className="flex items-center gap-1 bg-[#7DF9C1]/40 text-[#0F5C3F] text-xs font-semibold px-2.5 py-1 rounded-full">
           <MdCheckCircle /> Approved
         </span>
       );
     if (status === "rejected")
       return (
-        <span className="flex items-center gap-1 bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1 rounded-full">
+        <span className="flex items-center gap-1 bg-[#FF6A3D]/15 text-[#C2410C] text-xs font-semibold px-2.5 py-1 rounded-full">
           <MdCancel /> Rejected
         </span>
       );
     return (
-      <span className="flex items-center gap-1 bg-yellow-100 text-yellow-700 text-xs font-semibold px-2.5 py-1 rounded-full">
+      <span className="flex items-center gap-1 bg-[#FFC93C]/20 text-[#8a6400] text-xs font-semibold px-2.5 py-1 rounded-full">
         <MdPending /> Pending
       </span>
     );
@@ -100,6 +139,7 @@ const BookingRequests = () => {
   return (
     <Layout title="Booking Requests">
       <div className="space-y-6">
+        <PageBanner kind="bookings" />
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex items-center gap-3">
           {["pending", "approved", "rejected", "all"].map((s) => (
@@ -108,7 +148,7 @@ const BookingRequests = () => {
               onClick={() => setFilterStatus(s)}
               className={`px-4 py-1.5 rounded-full text-sm font-semibold capitalize transition-all ${
                 filterStatus === s
-                  ? "bg-blue-600 text-white"
+                  ? "bg-[#0F1F1C] text-white"
                   : "bg-gray-100 text-gray-600 hover:bg-gray-200"
               }`}
             >
@@ -125,7 +165,7 @@ const BookingRequests = () => {
 
         {loading ? (
           <div className="text-center py-20 text-gray-400">
-            <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4" />
+            <div className="w-10 h-10 border-4 border-[#7DF9C1]/50 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
             Loading requests...
           </div>
         ) : filteredRequests.length === 0 ? (
@@ -138,15 +178,15 @@ const BookingRequests = () => {
             {filteredRequests.map((req) => (
               <div
                 key={req._id}
-                className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
+                className="bg-white rounded-3xl p-5 transition-transform hover:-translate-y-0.5" style={{ border: "3px solid #0F1F1C", boxShadow: "5px 5px 0 #0F1F1C" }}
               >
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold">
+                    <div className="w-12 h-12 bg-[#7DF9C1] rounded-full flex items-center justify-center text-[#0F1F1C] font-extrabold text-lg" style={{ border: "2px solid #0F1F1C" }}>
                       {req.student?.name?.charAt(0) || "?"}
                     </div>
                     <div>
-                      <p className="font-semibold text-gray-800">{req.student?.name}</p>
+                      <p className="font-semibold text-[#0F1F1C]">{req.student?.name}</p>
                       <p className="text-xs text-gray-400 flex items-center gap-3 mt-0.5">
                         <span className="flex items-center gap-1"><MdEmail className="text-sm" /> {req.student?.email}</span>
                         {req.student?.phone && (
@@ -158,7 +198,7 @@ const BookingRequests = () => {
                   {statusBadge(req.status)}
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 bg-gray-50 rounded-xl p-3 mb-3 text-sm">
+                <div className="grid grid-cols-3 gap-3 bg-[#CFEBDD] rounded-2xl p-3 mb-3 text-sm" style={{ border: "2px solid #0F1F1C" }}>
                   <div>
                     <p className="text-gray-400 text-xs">Room</p>
                     <p className="font-semibold text-gray-700">{req.room?.roomNumber}</p>
@@ -179,9 +219,72 @@ const BookingRequests = () => {
                   </p>
                 )}
 
+                {(req.parentPhone || req.college) && (
+                  <div className="bg-[#E2FCF0] rounded-2xl p-3 mb-3 text-sm space-y-1" style={{ border: "2px solid #0F1F1C" }}>
+                    {req.parentPhone && <p className="text-gray-600"><span className="font-medium text-gray-700">Parents mobile:</span> <a href={"tel:" + req.parentPhone} className="font-semibold underline">{req.parentPhone}</a></p>}
+                    {req.college && <p className="text-gray-600"><span className="font-medium text-gray-700">College / coaching:</span> {req.college}{req.course ? " (" + req.course + ")" : ""}</p>}
+                  </div>
+                )}
+
+                {(req.reason || req.aadharNumber || req.aadharImage) && (
+                  <div className="bg-[#FFF3C4] rounded-2xl p-3 mb-3 text-sm space-y-1.5" style={{ border: "2px dashed #0F1F1C" }}>
+                    {req.reason && (
+                      <p className="text-gray-600">
+                        <span className="font-medium text-gray-700">Reason:</span> {req.reason}
+                      </p>
+                    )}
+                    {req.aadharNumber && (
+                      <p className="text-gray-600">
+                        <span className="font-medium text-gray-700">Aadhar No:</span>{" "}
+                        <span className="font-mono tracking-wide">
+                          {req.aadharNumber.replace(/(\d{4})(?=\d)/g, "$1 ")}
+                        </span>
+                      </p>
+                    )}
+                    {req.aadharImage ? (
+                      <button
+                        onClick={() => openKyc(req)}
+                        className="text-[#0E9F6E] hover:text-[#0F5C3F] font-semibold text-xs underline"
+                      >
+                        View Aadhar card
+                      </button>
+                    ) : (
+                      <p className="text-xs text-gray-400">No Aadhar image (old request)</p>
+                    )}
+                  </div>
+                )}
+
+                {kycRequest && kycRequest._id === req._id && (
+                  <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-bold text-[#0F1F1C]">
+                          Aadhar card - {req.student?.name}
+                        </h3>
+                        <button onClick={closeKyc} className="text-gray-400 hover:text-gray-600">
+                          <MdClose className="text-xl" />
+                        </button>
+                      </div>
+                      {kycLoading && <p className="text-sm text-gray-500 py-10 text-center">Loading image...</p>}
+                      {kycError && (
+                        <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">
+                          {kycError}
+                        </div>
+                      )}
+                      {kycImageUrl && (
+                        <img
+                          src={kycImageUrl}
+                          alt="Aadhar card"
+                          className="w-full max-h-[70vh] object-contain rounded-xl border border-gray-200"
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {req.wardenNote && (
                   <div className={`text-xs px-3 py-2 rounded-lg flex items-start gap-2 mb-3 ${
-                    req.status === "approved" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600"
+                    req.status === "approved" ? "bg-[#7DF9C1]/15 text-[#0F5C3F]" : "bg-red-50 text-red-600"
                   }`}>
                     <MdInfo className="mt-0.5 flex-shrink-0" />
                     <span><span className="font-semibold">Your Note:</span> {req.wardenNote}</span>
@@ -198,7 +301,7 @@ const BookingRequests = () => {
                     </button>
                     <button
                       onClick={() => openAction(req, "approved")}
-                      className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-colors text-sm"
+                      className="flex-1 py-2 bg-[#0F1F1C] hover:bg-[#16302B] text-white font-semibold rounded-xl transition-colors text-sm"
                     >
                       Approve
                     </button>
@@ -214,7 +317,7 @@ const BookingRequests = () => {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h2 className="font-bold text-gray-800">
+              <h2 className="font-bold text-[#0F1F1C]">
                 {actionType === "approved" ? "Approve" : "Reject"} Request
               </h2>
               <button
@@ -262,7 +365,7 @@ const BookingRequests = () => {
                   onClick={handleAction}
                   disabled={actionLoading}
                   className={`flex-1 py-2.5 text-white font-semibold rounded-xl transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-60 ${
-                    actionType === "approved" ? "bg-blue-600 hover:bg-blue-700" : "bg-red-600 hover:bg-red-700"
+                    actionType === "approved" ? "bg-[#0F1F1C] hover:bg-[#16302B]" : "bg-red-600 hover:bg-red-700"
                   }`}
                 >
                   {actionLoading ? (
@@ -281,3 +384,6 @@ const BookingRequests = () => {
 };
 
 export default BookingRequests;
+
+
+

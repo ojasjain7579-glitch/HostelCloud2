@@ -1,0 +1,66 @@
+﻿  try {
+    const { roomNumber, floor, type, capacity, rent, facilities } = req.body;
+        if (noHostel(req, res)) return;
+    const hostelId = req.user.role === "admin" ? req.body.hostel : req.user.hostel;
+    if (!hostelId) return res.status(400).json({ message: "Hostel is required" });
+    const exists = await Room.findOne({ roomNumber, hostel: hostelId });
+    if (exists) return res.status(400).json({ message: "Room number already exists" });
+    const room = await Room.create({ hostel: hostelId, roomNumber, floor, type, capacity, rent, facilities });
+    res.status(201).json(room);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const createRoomRequest = async (req, res) => {
+  try {
+    const { roomId, message, reason } = req.body;
+    const aadharNumber = String(req.body.aadharNumber || "").replace(/\s+/g, "");
+    const studentId = req.user._id;
+
+    if (!req.user.isVerified) {
+      removeUploadedFile(req.file);
+      return res.status(403).json({ message: "Please verify your email and mobile number before requesting a room" });
+    }
+
+    if (!reason || !reason.trim()) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Please give a reason for your request" });
+    }
+    if (!/^\d{12}$/.test(aadharNumber)) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Aadhar number must be exactly 12 digits" });
+const createRoom = async (req, res) => {
+  try {
+    const { roomId, message, reason } = req.body;
+    const aadharNumber = String(req.body.aadharNumber || "").replace(/\s+/g, "");
+    const studentId = req.user._id;
+
+    if (!req.user.isVerified) {
+      removeUploadedFile(req.file);
+      return res.status(403).json({ message: "Please verify your email and mobile number before requesting a room" });
+    }
+
+    if (!reason || !reason.trim()) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Please give a reason for your request" });
+    }
+    if (!/^\d{12}$/.test(aadharNumber)) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Aadhar number must be exactly 12 digits" });
+    }
+    if (!req.file) {
+      return res.status(400).json({ message: "Please upload an image of your Aadhar card" });
+    }
+
+    const room = await Room.findById(roomId);
+    if (!room) {
+      removeUploadedFile(req.file);
+      return res.status(404).json({ message: "Room not found" });
+    }
+    if (room.occupied >= room.capacity) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Room is already full" });
+    }
+
+const createRoomRequest = async (req, res) => {

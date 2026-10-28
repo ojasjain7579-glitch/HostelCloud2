@@ -1,0 +1,51 @@
+﻿<Reveal>
+          <style>{`
+            .jt{position:relative;overflow:hidden;transition:transform .25s ease,box-shadow .25s ease}
+            .jt::before{content:"";position:absolute;inset:0;background:var(--c);transform:translateY(101%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+            .jt>*{position:relative}
+            .jt:hover{transform:translate(-3px,-5px);box-shadow:8px 8px 0 #0F1F1C!important}
+            .jt:hover::before{transform:none}
+            .jt-ic{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+            .jt:hover .jt-ic{transform:rotate(-10deg) scale(1.12)}
+            .jt-ar{transition:transform .25s ease,background .25s}
+            .jt:hover .jt-ar{transform:translateX(5px);background:#0F1F1C;color:#7DF9C1}
+            @media (prefers-reduced-motion: reduce){.jt,.jt::before,.jt-ic,.jt-ar{transition:none}}
+          `}</style>
+          <div className="flex items-end justify-between flex-wrap gap-2 mb-4">
+            <div>
+              <p className="text-3xl text-[#FF6A3D] leading-none" style={HAND}>quick access</p>
+              <h3 className="text-2xl md:text-3xl font-extrabold" style={H}>Jump to anything</h3>
+            </div>
+            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-white" style={{ border: "2px solid " + INK }}>8 shortcuts</span>
+          </div>
+          {(() => {
+            const items = [
+              ["Browse rooms", "Find and request a room", "/student/rooms", <MdSearch />, "#7DF9C1", 0],
+              ["My room", "Photos, roommates, facilities", "/student/my-room", <MdMeetingRoom />, "#FFC93C", 0],
+              ["Pay rent", "Bills, late fee and receipts", "/student/rent-payment", <MdReceiptLong />, "#FF9A7A", unpaid.length],
+              ["Complaints", "Report and track issues", "/student/complaint", <MdReport />, "#FFC93C", openComps],
+              ["Visitors", "Pre-approve a visit", "/student/my-visitors", <MdGroups />, "#7DF9C1", 0],
+              ["Moments", "Festivals, trips, memories", "/student/moments", <MdCelebration />, "#FF9A7A", 0],
+              ["Notice board", "Announcements from warden", "/student/notice-board", <MdCampaign />, "#7DF9C1", d.notices.length],
+              ["Profile", "Details and verification", "/student/profile", <MdPerson />, "#FFC93C", 0],
+            ];
+            return (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {items.map(([l, hint, to, ic, col, badge], i) => (
+                  <Link key={l} to={to} className="jt block bg-white rounded-3xl p-5" style={{ ...stk(4), "--c": col }}>
+                    <div className="flex items-start justify-between">
+                      <span className="jt-ic w-14 h-14 rounded-2xl flex items-center justify-center text-3xl" style={{ background: col, border: "3px solid " + INK, transform: "rotate(" + (i % 2 ? 4 : -4) + "deg)" }}>{ic}</span>
+                      <span className="text-xs font-extrabold text-[#0F1F1C]/40">{String(i + 1).padStart(2, "0")}</span>
+                    </div>
+                    <p className="mt-4 text-xl font-extrabold leading-tight" style={H}>{l}</p>
+                    <p className="text-xs font-semibold text-[#0F1F1C]/60 mt-1">{hint}</p>
+                    <div className="mt-4 flex items-center justify-between">
+                      {badge > 0 ? <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#FF6A3D] text-white" style={{ border: "2px solid " + INK }}>{badge} {l === "Pay rent" ? "unpaid" : l === "Complaints" ? "open" : "new"}</span> : <span />}
+                      <span className="jt-ar w-9 h-9 rounded-full bg-[#F5F7F2] flex items-center justify-center text-lg" style={{ border: "2px solid " + INK }}><MdArrowForward /></span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            );
+          })()}
+        </Reveal>

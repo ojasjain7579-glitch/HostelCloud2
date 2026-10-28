@@ -1,0 +1,18 @@
+﻿===== HOSTELCLOUD CHECK 2 =====
+server.js location : NOT FOUND
+--- Gate pass / stamp search (file : line) ---
+MessLeaveWidget.jsx:19
+MessLeaveWidget.jsx:36
+Leave.jsx:5
+Leave.jsx:11
+Leave.jsx:18
+Leave.jsx:23
+Leave.jsx:27
+Leave.jsx:29
+Leave.jsx:52
+Leave.jsx:53
+Leave.jsx:66
+Leave.jsx:68
+Gate pass/stamp found in Leave pages : True
+editPass.cjs exists : True
+===== DONE =====

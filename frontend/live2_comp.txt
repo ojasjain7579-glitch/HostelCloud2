@@ -1,0 +1,182 @@
+﻿const COORDS = {
+  indore: [22.72, 75.86], bhopal: [23.26, 77.41], ujjain: [23.18, 75.78], gwalior: [26.22, 78.18], jabalpur: [23.18, 79.95],
+  delhi: [28.61, 77.21], mumbai: [19.08, 72.88], pune: [18.52, 73.86], jaipur: [26.91, 75.79], kota: [25.18, 75.83],
+  nagpur: [21.15, 79.09], ahmedabad: [23.02, 72.57], lucknow: [26.85, 80.95], hyderabad: [17.38, 78.48],
+  bangalore: [12.97, 77.59], chennai: [13.08, 80.27], kolkata: [22.57, 88.36],
+};
+
+function Tilt({ children, className = "", style }) {
+  const ref = useRef(null);
+  const mv = (e) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.transform = "perspective(700px) rotateY(" + (x - 0.5) * 14 + "deg) rotateX(" + (0.5 - y) * 14 + "deg) translateY(-4px)";
+    el.style.setProperty("--gx", x * 100 + "%");
+    el.style.setProperty("--gy", y * 100 + "%");
+  };
+  return (
+    <div ref={ref} onMouseMove={mv} onMouseLeave={() => { if (ref.current) ref.current.style.transform = "none"; }} className={"lp-tilt relative overflow-hidden " + className} style={{ transition: "transform .2s ease-out", ...style }}>
+      {children}
+      <span className="lp-glare pointer-events-none absolute inset-0" />
+    </div>
+  );
+}
+
+function FillBar({ pct, color = INK, height = 12 }) {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setW(pct); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [pct]);
+  return (
+    <div ref={ref} className="relative rounded-full bg-white overflow-hidden" style={{ height, border: "2px solid " + INK }}>
+      <div className="h-full rounded-full relative overflow-hidden" style={{ width: w + "%", background: color, transition: "width 1.3s cubic-bezier(.2,.8,.2,1)" }}>
+        <span className="lp-shine absolute inset-y-0 w-1/4 bg-white/40" />
+      </div>
+    </div>
+  );
+}
+
+function LiveStats() {
+  const [list, setList] = useState(null);
+  const [hot, setHot] = useState("");
+  useEffect(() => {
+    fetch(API + "/api/hostels").then((r) => (r.ok ? r.json() : [])).then((l) => { if (Array.isArray(l) && l.length) setList(l); }).catch(() => {});
+  }, []);
+  if (!list) return null;
+  const s = (k) => list.reduce((a, h) => a + Number(h[k] || 0), 0);
+  const beds = s("totalBeds"), free = s("freeBeds");
+  const occ = beds ? Math.round(((beds - free) / beds) * 100) : 0;
+  const stats = [
+    { l: "Hostels", v: list.length, i: <LpApt />, bg: "#7DF9C1" },
+    { l: "Rooms", v: s("totalRooms"), i: <LpRoom />, bg: "#FFC93C" },
+    { l: "Total beds", v: beds, i: <LpBed />, bg: "#ffffff" },
+    { l: "Free beds now", v: free, i: <LpOk />, bg: "#FF9A7A" },
+  ];
+
+  const map = {};
+  list.forEach((h) => {
+    const c = String(h.city || "").trim();
+    if (!c) return;
+    const key = c.toLowerCase();
+    const g = map[key] || (map[key] = { key, city: c, names: [], total: 0, free: 0 });
+    g.names.push(h.name); g.total += Number(h.totalBeds || 0); g.free += Number(h.freeBeds || 0);
+  });
+  const cities = Object.values(map);
+  const pinned = cities.filter((c) => COORDS[c.key]);
+  let pins = [];
+  if (pinned.length) {
+    const lats = pinned.map((c) => COORDS[c.key][0]), lons = pinned.map((c) => COORDS[c.key][1]);
+    const cy = (Math.min(...lats) + Math.max(...lats)) / 2, cx = (Math.min(...lons) + Math.max(...lons)) / 2;
+    const spanLat = Math.max(Math.max(...lats) - Math.min(...lats), 1.5);
+    const spanLon = Math.max(Math.max(...lons) - Math.min(...lons), 2.5);
+    pins = pinned.map((c) => ({ ...c, x: 50 + ((COORDS[c.key][1] - cx) / spanLon) * 60, y: 50 - ((COORDS[c.key][0] - cy) / spanLat) * 55 })).sort((a, b) => a.x - b.x);
+  }
+  const tint = ["#7DF9C1", "#FFC93C", "#FF9A7A", "#ffffff"];
+
+  return (
+    <section className="bg-white" style={{ padding: "96px 0", borderBottom: "2px solid " + INK }}>
+      <div className="lp-w">
+        <Reveal>
+          <span className="lp-eyebrow">Live from the platform</span>
+          <h2 className="lp-h lp-title">Real hostels. Real beds. Right now.</h2>
+        </Reveal>
+
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-5">
+          {stats.map((x, i) => (
+            <Reveal key={x.l} delay={i * 90}>
+              <Tilt className="rounded-3xl p-6 h-full" style={{ background: x.bg, ...stk(5) }}>
+                <span className="lp-bob w-12 h-12 rounded-2xl bg-[#0F1F1C] text-[#7DF9C1] flex items-center justify-center text-2xl" style={{ animationDelay: i * 0.3 + "s" }}>{x.i}</span>
+                <div className="lp-h mt-5 text-5xl font-extrabold"><Count to={x.v} /></div>
+                <div className="mt-1 text-xs font-bold tracking-widest uppercase opacity-60">{x.l}</div>
+              </Tilt>
+            </Reveal>
+          ))}
+        </div>
+
+        <Reveal delay={120}>
+          <div className="mt-5 rounded-3xl bg-[#F5F7F2] p-5 md:p-6" style={stk(5)}>
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <div className="flex items-center gap-2 font-bold"><span className="w-9 h-9 rounded-full bg-[#0F1F1C] text-[#7DF9C1] flex items-center justify-center"><LpUp /></span> Occupancy across all hostels</div>
+              <div className="lp-h text-2xl font-extrabold"><Count to={occ} />% full</div>
+            </div>
+            <FillBar pct={occ} color="#0F8A5F" height={16} />
+            <p className="mt-2 text-xs font-semibold text-[#0F1F1C]/55">{beds - free} of {beds} beds are occupied. {free} are open for booking.</p>
+          </div>
+        </Reveal>
+
+        <Reveal delay={100}><p className="lp-a mt-16 text-3xl text-[#0F8A5F]">Where we are</p></Reveal>
+
+        {cities.length === 0 ? (
+          <p className="mt-4 text-sm font-semibold text-[#0F1F1C]/60">Add a city to each hostel from the admin panel to see it here.</p>
+        ) : (
+          <div className="mt-4 grid lg:grid-cols-5 gap-6">
+            <Reveal className="lg:col-span-3">
+              <div className="relative rounded-3xl overflow-hidden h-full" style={{ minHeight: 380, background: "#0F1F1C", ...stk(6), boxShadow: "7px 7px 0 #7DF9C1" }}>
+                <div className="absolute inset-0 lp-mapgrid" />
+                <div className="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-[#7DF9C1]/10" />
+                <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#FFC93C]/10" />
+                <span className="absolute left-4 top-4 inline-flex items-center gap-2 text-[11px] font-bold tracking-widest text-white/70">
+                  <span className="relative w-2 h-2 rounded-full bg-[#7DF9C1]"><span className="lp-ping absolute inset-0 rounded-full border border-[#7DF9C1]" /></span> LIVE NETWORK
+                </span>
+                {pins.length > 1 && (
+                  <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    {pins.slice(1).map((p, i) => (
+                      <line key={p.key} x1={pins[i].x} y1={pins[i].y} x2={p.x} y2={p.y} stroke="#7DF9C1" strokeWidth="2" strokeDasharray="6 8" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="lp-dash" />
+                    ))}
+                  </svg>
+                )}
+                {pins.length > 1 && (
+                  <span className="lp-travel absolute w-3.5 h-3.5 rounded-full bg-[#FFC93C]" style={{ "--x1": pins[0].x + "%", "--y1": pins[0].y + "%", "--x2": pins[1].x + "%", "--y2": pins[1].y + "%", transform: "translate(-50%,-50%)", boxShadow: "0 0 14px #FFC93C" }} />
+                )}
+                {pins.map((p) => (
+                  <div key={p.key} className="absolute" style={{ left: p.x + "%", top: p.y + "%", transform: "translate(-50%,-50%)", zIndex: hot === p.key ? 5 : 2 }} onMouseEnter={() => setHot(p.key)} onMouseLeave={() => setHot("")}>
+                    <div className="relative flex flex-col items-center" style={{ transform: hot === p.key ? "scale(1.12)" : "none", transition: "transform .25s" }}>
+                      <span className="relative flex items-center justify-center w-14 h-14 rounded-full bg-[#FF6A3D] text-white text-3xl" style={{ border: "2px solid #fff" }}>
+                        <span className="lp-ping absolute inset-0 rounded-full border-2 border-[#FF6A3D]" />
+                        <LpPin />
+                      </span>
+                      <span className="mt-2 rounded-full bg-white px-3 py-1 text-xs font-extrabold whitespace-nowrap" style={stk(2)}>{p.city} <span className="text-[#0F8A5F]">{p.free} free</span></span>
+                    </div>
+                  </div>
+                ))}
+                {pins.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-white/60 text-sm px-6 text-center">Map pins appear for supported cities. Your cities are listed on the right.</p>}
+              </div>
+            </Reveal>
+
+            <div className="lg:col-span-2 grid gap-5 content-start">
+              {cities.map((c, i) => {
+                const pct = c.total ? Math.round(((c.total - c.free) / c.total) * 100) : 0;
+                return (
+                  <Reveal key={c.key} delay={i * 90}>
+                    <div onMouseEnter={() => setHot(c.key)} onMouseLeave={() => setHot("")} className="lp-card relative overflow-hidden rounded-3xl p-5" style={{ background: tint[i % 4], ...stk(5), outline: hot === c.key ? "3px solid #FF6A3D" : "none", outlineOffset: 3 }}>
+                      <div className="absolute inset-0 opacity-30 lp-dots" />
+                      <div className="relative flex items-center gap-4">
+                        <span className="relative flex items-center justify-center w-12 h-12 rounded-full bg-[#0F1F1C] text-[#FF6A3D] text-2xl">
+                          <span className="lp-ping absolute inset-0 rounded-full border-2 border-[#FF6A3D]" /><LpPin />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="lp-h text-2xl font-extrabold leading-tight">{c.city}</div>
+                          <div className="text-xs font-semibold opacity-70 truncate">{c.names.join(", ")}</div>
+                        </div>
+                      </div>
+                      <div className="relative mt-5 flex justify-between text-sm font-bold"><span>{c.free} free beds</span><span className="opacity-60">{pct}% full</span></div>
+                      <div className="relative mt-2"><FillBar pct={pct} /></div>
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+

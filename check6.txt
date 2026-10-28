@@ -1,0 +1,86 @@
+﻿=== ROUTE remove-student ===
+src\controllers\roomController.js:237: const removeStudentFromRoom = async (req, res) => {
+src\controllers\roomController.js:374: removeStudentFromRoom,
+src\routes\roomRoutes.js:12: removeStudentFromRoom,
+src\routes\roomRoutes.js:19: router.delete("/remove-student/:studentId", protect, authorize("warden", "admin"), removeStudentFromRoom);
+=== CONTROLLER removeStudent (40 lines) ===
+controller function nahi mila
+=== PAYMENT MODEL (top) ===
+const mongoose = require("mongoose");
+
+const paymentSchema = new mongoose.Schema(
+  {
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
+    student: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    month: {
+      type: String,
+      required: true, // e.g. "September 2026"
+    },
+    amount: {
+      type: Number,
+      required: true,
+    },
+    lateFee: {
+      type: Number,
+      default: 0,
+    },
+    dueDate: {
+      type: Date,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["pending", "paid", "overdue"],
+      default: "pending",
+    },
+    paidDate: {
+      type: Date,
+      default: null,
+    },
+    transactionId: {
+      type: String,
+      default: null,
+    },
+    paymentMethod: {
+=== USER MODEL FIELD NAMES ===
+hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
+name: {
+email: {
+password: {
+role: {
+phone: {
+photo: { type: String, default: "" },
+roomNumber: {
+isVerified: {
+=== StudentList.jsx lines 30-56 ===
+      setError(err.message || "Could not load students.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    if (!confirmTarget) return;
+    setRemoving(true);
+    try {
+      const res = await fetch(`http://localhost:5000/api/rooms/remove-student/${confirmTarget.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Could not remove student");
+      setActionMsg(data.message);
+      setConfirmTarget(null);
+      fetchStudents();
+      setTimeout(() => setActionMsg(""), 3000);
+    } catch (err) {
+      setError(err.message || "Could not remove student.");
+      setConfirmTarget(null);
+    } finally {
+      setRemoving(false);
+    }
+  };

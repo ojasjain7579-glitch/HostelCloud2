@@ -1,0 +1,12 @@
+﻿const B = require("./src/services/billing");
+let ok = true;
+const t = (n, c) => { console.log((c ? "PASS " : "FAIL ") + n); if (!c) ok = false; };
+const c = B.cycleInfo(new Date("2026-10-15T08:00:00Z"), 1);
+const ps = new Date(c.periodStart).getTime(), pe = new Date(c.periodEnd).getTime();
+t("full period = full fee", B.messFor([{ fee: 3000, startDate: new Date(ps - 86400000) }], c).messFee === 3000);
+const half = B.messFor([{ fee: 3000, startDate: new Date(ps + 15 * 86400000) }], c).messFee;
+t("joined mid-period = about half (" + half + ")", half > 1400 && half < 1700);
+t("left before period = 0", B.messFor([{ fee: 3000, startDate: new Date(ps - 40 * 86400000), endDate: new Date(ps - 5 * 86400000) }], c).messFee === 0);
+t("no mess = 0", B.messFor([], c).messFee === 0);
+t("joined after period = 0", B.messFor([{ fee: 3000, startDate: new Date(pe + 86400000) }], c).messFee === 0);
+console.log(ok ? "MESS LOGIC OK" : "MESS LOGIC PROBLEM");

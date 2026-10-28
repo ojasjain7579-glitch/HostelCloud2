@@ -2,6 +2,7 @@
 
 const userSchema = new mongoose.Schema(
   {
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
     name: {
       type: String,
       required: true,
@@ -27,6 +28,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    parentPhone: { type: String, default: "", trim: true },
+    college: { type: String, default: "", trim: true },
+    course: { type: String, default: "", trim: true },
+    // Saved filename inside uploads/profiles
+    photo: { type: String, default: "" },
     roomNumber: {
       type: String,
       default: null,
@@ -40,3 +46,5 @@ const userSchema = new mongoose.Schema(
 );
 
 module.exports = mongoose.model("User", userSchema);
+
+

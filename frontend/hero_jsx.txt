@@ -1,0 +1,50 @@
+﻿{/* Hero */}
+      <section id="top" className="relative bg-[#0F1F1C] text-white pt-36 pb-24 overflow-hidden">
+        <div className="hcH-blob absolute -top-32 -right-24 w-[34rem] h-[34rem] rounded-full bg-[#7DF9C1]/10" />
+        <div className="hcH-blob absolute bottom-0 -left-24 w-96 h-96 rounded-full bg-[#FFC93C]/10" style={{ animationDelay: "-5s" }} />
+        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(rgba(125,249,193,.22) 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
+        <HeroFX />
+        <div className="relative max-w-7xl mx-auto px-5 grid lg:grid-cols-2 gap-12 items-center">
+          <div className="hcH-rise">
+            <span className="hcH-h inline-flex items-center gap-2 bg-[#FFC93C] text-[#0F1F1C] rounded-full px-5 py-1 text-2xl -rotate-2">
+              <MdLocalCafe /> chai, chill &amp; check-in
+            </span>
+            <h1 className="hcH-d mt-6 text-5xl sm:text-6xl lg:text-7xl font-extrabold leading-[1]">
+              Your hostel,<br /><RotWord />
+            </h1>
+            <p className="mt-6 text-lg text-white/65 max-w-xl">
+              Book a room, pay rent, raise complaints and invite visitors. No queues, no paperwork, no chasing the warden.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-4">
+              <Mag>
+                <Link to={dash || "/register"} className="inline-flex items-center gap-2 bg-[#7DF9C1] text-[#0F1F1C] border-2 border-[#7DF9C1] font-extrabold px-8 py-4 rounded-full shadow-[5px_5px_0_#FFC93C] transition-shadow">
+                  {dash ? "Open dashboard" : "Create free account"} <MdArrowForward className="text-xl" />
+                </Link>
+              </Mag>
+              {!dash && (
+                <Mag>
+                  <Link to="/login" className="inline-flex items-center gap-2 border-2 border-white/30 hover:border-[#7DF9C1] hover:text-[#7DF9C1] font-bold px-8 py-4 rounded-full transition-colors">
+                    I already have an account
+                  </Link>
+                </Mag>
+              )}
+            </div>
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/60">
+              {["Email verified", "Private KYC", "Instant rent slips"].map((t) => (
+                <span key={t} className="inline-flex items-center gap-1.5"><MdCheckCircle className="text-[#7DF9C1]" /> {t}</span>
+              ))}
+            </div>
+          </div>
+          <NightScene />
+        </div>
+      </section>
+
+      <div className="bg-[#16302B] py-3 overflow-hidden" style={{ borderTop: "2px solid rgba(125,249,193,.3)", borderBottom: "2px solid rgba(125,249,193,.3)" }}>
+        <div className="hc-marquee-track">
+          {[...SLOGANS, ...SLOGANS].map((m, i) => (
+            <span key={i} className="mx-6 whitespace-nowrap text-2xl text-[#7DF9C1]" style={{ fontFamily: "'Caveat', cursive" }}>{m} <span className="text-[#FFC93C]">{"\u2726"}</span></span>
+          ))}
+        </div>
+      </div>
+
+      

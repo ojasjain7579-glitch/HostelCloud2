@@ -1,0 +1,202 @@
+﻿            <Logo size={34} />
+            <span className="hcH-d text-xl font-extrabold">Hostel<span className="text-[#0F8A5F]">Cloud</span></span>
+          </a>
+          <nav className="hidden md:flex items-center gap-1 text-sm font-bold">
+            {[["Features", "#features"], ["How it works", "#how"], ["Hostels", "#hostels"], ["Vibes", "#vibes"]].map(([n, h]) => (
+              <a key={n} href={h} className="px-4 py-2 rounded-full hover:bg-[#7DF9C1] transition-colors">{n}</a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-1.5">
+            {dash ? (
+              <Link to={dash} className="bg-[#FFC93C] border-2 border-[#0F1F1C] font-extrabold text-sm px-5 py-2 rounded-full shadow-[3px_3px_0_#0F1F1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#0F1F1C] transition-all">Dashboard</Link>
+            ) : (
+              <>
+                <Link to="/login" className="hidden sm:block font-bold text-sm px-4 py-2 rounded-full hover:bg-gray-100 transition-colors">Log in</Link>
+                <Link to="/register" className="bg-[#FFC93C] border-2 border-[#0F1F1C] font-extrabold text-sm px-5 py-2 rounded-full shadow-[3px_3px_0_#0F1F1C] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#0F1F1C] transition-all">Sign up free</Link>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section id="top" className="relative bg-[#0F1F1C] text-white pt-36 pb-24 overflow-hidden">
+        <div className="hcH-blob absolute -top-32 -right-24 w-[34rem] h-[34rem] rounded-full bg-[#7DF9C1]/10" />
+        <div className="hcH-blob absolute bottom-0 -left-24 w-96 h-96 rounded-full bg-[#FFC93C]/10" style={{ animationDelay: "-5s" }} />
+        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(rgba(125,249,193,.22) 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
+        <div className="relative max-w-7xl mx-auto px-5 grid lg:grid-cols-2 gap-12 items-center">
+          <div className="hcH-rise">
+            <span className="hcH-h inline-flex items-center gap-2 bg-[#FFC93C] text-[#0F1F1C] rounded-full px-5 py-1 text-2xl -rotate-2">
+              <MdLocalCafe /> chai, chill &amp; check-in
+            </span>
+            <h1 className="hcH-d mt-6 text-5xl sm:text-6xl lg:text-7xl font-extrabold leading-[1]">
+              Your hostel,<br /><span className="text-[#7DF9C1]">sorted.</span>
+            </h1>
+            <p className="mt-6 text-lg text-white/65 max-w-xl">
+              Book a room, pay rent, raise complaints and invite visitors. No queues, no paperwork, no chasing the warden.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-4">
+              <Link to={dash || "/register"} className="inline-flex items-center gap-2 bg-[#7DF9C1] text-[#0F1F1C] border-2 border-[#7DF9C1] font-extrabold px-8 py-4 rounded-full shadow-[5px_5px_0_#FFC93C] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#FFC93C] transition-all">
+                {dash ? "Open dashboard" : "Create free account"} <MdArrowForward className="text-xl" />
+              </Link>
+              {!dash && (
+                <Link to="/login" className="inline-flex items-center gap-2 border-2 border-white/30 hover:border-[#7DF9C1] hover:text-[#7DF9C1] font-bold px-8 py-4 rounded-full transition-colors">
+                  I already have an account
+                </Link>
+              )}
+            </div>
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/60">
+              {["Email verified", "Private KYC", "Instant rent slips"].map((t) => (
+                <span key={t} className="inline-flex items-center gap-1.5"><MdCheckCircle className="text-[#7DF9C1]" /> {t}</span>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative hcH-rise" style={{ animationDelay: ".15s" }}>
+            <div className="hcH-float rounded-[2rem] border border-white/10 bg-[#0F1F1C] p-3 shadow-2xl shadow-black/40 max-w-lg mx-auto">
+              <RoomArt />
+            </div>
+            <span className="hcH-float absolute -top-4 -left-2 w-14 h-14 rounded-2xl bg-[#FFC93C] text-[#0F1F1C] flex items-center justify-center text-3xl shadow-xl" style={{ animationDelay: "-1s" }}><MdWifi /></span>
+            <span className="hcH-float absolute top-1/2 -right-3 w-14 h-14 rounded-2xl bg-[#FF6A3D] text-white flex items-center justify-center text-3xl shadow-xl" style={{ animationDelay: "-2.5s" }}><MdReceiptLong /></span>
+            <span className="hcH-float absolute -bottom-4 left-10 w-14 h-14 rounded-2xl bg-[#7DF9C1] text-[#0F1F1C] flex items-center justify-center text-3xl shadow-xl" style={{ animationDelay: "-3.5s" }}><MdBed /></span>
+          </div>
+        </div>
+      </section>
+
+      {/* Static sticker strip (does not move) */}
+      <div className="bg-[#7DF9C1] border-y-2 border-[#0F1F1C] py-6 px-5">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-3">
+          {CHIPS.map((c) => (
+            <span key={c.t} className={`${c.c} ${c.r} border-2 border-[#0F1F1C] rounded-full px-5 py-2 font-extrabold text-sm shadow-[3px_3px_0_#0F1F1C]`}>{c.t}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* Features (tabs) */}
+      <section id="features" className="max-w-6xl mx-auto px-5 py-24">
+        <p className="hcH-h text-3xl text-[#0F8A5F] -rotate-1">everything in one place</p>
+        <h2 className="hcH-d mt-1 text-4xl md:text-5xl font-extrabold max-w-2xl leading-tight">Built for students and wardens, not for paperwork.</h2>
+
+        <div className="mt-12 grid lg:grid-cols-[320px_1fr] gap-6">
+          <div className="flex lg:flex-col gap-2 overflow-x-auto pb-1">
+            {FEATURES.map((it, i) => (
+              <button
+                key={it.name}
+                onClick={() => setTab(i)}
+                className={`flex items-center gap-3 text-left rounded-2xl border-2 border-[#0F1F1C] px-4 py-3.5 font-extrabold whitespace-nowrap transition-all ${
+                  tab === i ? "bg-[#0F1F1C] text-white shadow-[5px_5px_0_#7DF9C1]" : "bg-white hover:bg-[#7DF9C1]/40"
+                }`}
+              >
+                <span className={`w-10 h-10 rounded-xl flex items-center justify-center text-2xl ${tab === i ? "bg-[#7DF9C1] text-[#0F1F1C]" : "bg-[#0F1F1C] text-[#7DF9C1]"}`}>{it.icon}</span>
+                {it.name}
+              </button>
+            ))}
+          </div>
+
+          <div key={tab} className={`hcH-pop ${f.bg} rounded-3xl border-2 border-[#0F1F1C] shadow-[8px_8px_0_#0F1F1C] p-8 md:p-10`}>
+            <span className="w-16 h-16 rounded-2xl bg-[#0F1F1C] text-[#7DF9C1] flex items-center justify-center text-4xl">{f.icon}</span>
+            <h3 className="hcH-d mt-6 text-3xl md:text-4xl font-extrabold leading-tight">{f.title}</h3>
+            <p className="mt-3 text-lg opacity-75 max-w-xl">{f.text}</p>
+            <ul className="mt-6 space-y-2.5">
+              {f.points.map((p) => (
+                <li key={p} className="flex items-center gap-2.5 font-bold">
+                  <MdCheckCircle className="text-2xl flex-shrink-0" /> {p}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="bg-[#0F1F1C] text-white py-24 relative overflow-hidden">
+        <div className="hcH-blob absolute -bottom-32 right-0 w-96 h-96 rounded-full bg-[#7DF9C1]/10" />
+        <div className="relative max-w-7xl mx-auto px-5">
+          <p className="hcH-h text-3xl text-[#FFC93C] -rotate-1">how it works</p>
+          <h2 className="hcH-d mt-1 text-4xl md:text-5xl font-extrabold">From sign up to move in, in 5 steps.</h2>
+
+          <div className="hidden md:block mt-16 mb-24">
+            <div className="relative w-full" style={{ aspectRatio: "10 / 3" }}>
+              <svg viewBox="0 0 1000 300" className="absolute inset-0 w-full h-full" aria-hidden="true">
+                <path d={FLOW} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="6" strokeLinecap="round" />
+                <path d={FLOW} fill="none" stroke="#7DF9C1" strokeWidth="4" strokeLinecap="round" strokeDasharray="12 18" className="hcH-dash" />
+                <circle r="16" fill="#FFC93C" opacity=".35"><animateMotion dur="9s" repeatCount="indefinite" path={FLOW} /></circle>
+                <circle r="8" fill="#FFC93C"><animateMotion dur="9s" repeatCount="indefinite" path={FLOW} /></circle>
+              </svg>
+              {STEPS.map((s, i) => (
+                <div key={s.t} className="absolute" style={{ left: `${s.x}%`, top: `${s.y}%`, transform: "translate(-50%,-50%)" }}>
+                  <div className="flex flex-col items-center text-center">
+                    <span className="hcH-pulse w-16 h-16 rounded-2xl bg-[#7DF9C1] text-[#0F1F1C] flex items-center justify-center text-3xl shadow-xl" style={{ animationDelay: `${i * 0.4}s` }}>{s.icon}</span>
+                    <p className="hcH-d mt-3 font-extrabold whitespace-nowrap">{i + 1}. {s.t}</p>
+                    <p className="text-xs text-white/55 w-36 mt-0.5">{s.d}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="md:hidden mt-12 space-y-6 border-l-2 border-dashed border-[#7DF9C1]/40 ml-6 pl-8">
+            {STEPS.map((s, i) => (
+              <div key={s.t} className="relative">
+                <span className="absolute -left-[3.4rem] top-0 w-11 h-11 rounded-xl bg-[#7DF9C1] text-[#0F1F1C] flex items-center justify-center text-2xl">{s.icon}</span>
+                <p className="hcH-d font-extrabold">{i + 1}. {s.t}</p>
+                <p className="text-sm text-white/55">{s.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Vibes: sticker wall */}
+      <HostelsSection />
+
+      <section id="vibes" className="max-w-7xl mx-auto px-5 py-24">
+        <p className="hcH-h text-3xl text-[#FF6A3D] -rotate-1">hostel vibes only</p>
+        <h2 className="hcH-d mt-1 text-4xl md:text-5xl font-extrabold max-w-2xl leading-tight">Because hostel life runs on chai, wifi and good company.</h2>
+        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {STICKERS.map((s) => (
+            <div key={s.t} className={`hcH-sticker ${s.bg} ${s.r} rounded-3xl border-2 border-[#0F1F1C] shadow-[5px_5px_0_#0F1F1C] p-6`}>
+              <span className="w-12 h-12 rounded-2xl bg-[#0F1F1C] text-[#7DF9C1] flex items-center justify-center text-2xl">{s.icon}</span>
+              <p className="hcH-h mt-4 text-3xl leading-[1.05] font-bold">{s.t}</p>
+              <p className="mt-2 text-sm font-semibold opacity-70">{s.s}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="px-5 pb-24">
+        <div className="relative max-w-5xl mx-auto bg-[#FFC93C] rounded-[2rem] px-8 py-16 text-center overflow-hidden border-2 border-[#0F1F1C] shadow-[8px_8px_0_#0F1F1C]">
+          <div className="hcH-blob absolute -top-16 -left-10 w-56 h-56 rounded-full bg-white/40" />
+          <div className="hcH-blob absolute -bottom-20 -right-10 w-64 h-64 rounded-full bg-[#7DF9C1]/60" style={{ animationDelay: "-3s" }} />
+          <MdFormatQuote className="relative mx-auto text-5xl" />
+          <h2 className="hcH-d relative text-4xl md:text-5xl font-extrabold max-w-2xl mx-auto leading-tight">A home away from home starts with one tap.</h2>
+          <p className="hcH-h relative text-3xl mt-3">chai is on us. (not really)</p>
+          <div className="relative mt-8 flex flex-wrap justify-center gap-4">
+            <Link to={dash || "/register"} className="inline-flex items-center gap-2 bg-[#0F1F1C] text-white font-extrabold px-8 py-4 rounded-full shadow-[5px_5px_0_#7DF9C1] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#7DF9C1] transition-all">
+              {dash ? "Open dashboard" : "Get started free"} <MdArrowForward className="text-xl" />
+            </Link>
+            {!dash && <Link to="/login" className="inline-flex items-center border-2 border-[#0F1F1C] font-bold px-8 py-4 rounded-full hover:bg-[#0F1F1C] hover:text-white transition-colors">Log in</Link>}
+          </div>
+        </div>
+      </section>
+
+      <footer className="bg-[#0F1F1C] text-white/60">
+        <div className="max-w-7xl mx-auto px-5 py-10 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Logo size={32} />
+            <span className="hcH-d text-lg font-extrabold text-white">Hostel<span className="text-[#7DF9C1]">Cloud</span></span>
+          </div>
+          <p className="text-sm">Rooms, rent, complaints and visitors. One simple app.</p>
+          <div className="flex gap-5 text-sm font-bold">
+            <Link to="/login" className="hover:text-[#7DF9C1]">Log in</Link>
+            <Link to="/register" className="hover:text-[#7DF9C1]">Sign up</Link>
+          </div>
+        </div>
+        <p className="text-center text-xs text-white/30 pb-6">&copy; {new Date().getFullYear()} HostelCloud</p>
+      </footer>
+    </div>
+  );
+};
+
+export default HomePage;

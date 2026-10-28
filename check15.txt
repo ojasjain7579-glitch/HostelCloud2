@@ -1,0 +1,731 @@
+﻿=== RoomsPage.jsx ===
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import { useAuth } from "../../context/AuthContext";
+import {
+  MdMeetingRoom, MdLocationOn, MdCurrencyRupee, MdCheckCircle,
+  MdClose, MdInfo, MdSend, MdFilterList, MdBed, MdWbSunny, MdLocalFlorist,
+} from "react-icons/md";
+
+const roomTheme = {
+  single: { bg: "#0F1F1C", accent: "#7DF9C1", bed: 1 },
+  double: { bg: "#163A2E", accent: "#FFC93C", bed: 2 },
+  triple: { bg: "#1F3D33", accent: "#FF6A3D", bed: 3 },
+  four: { bg: "#2A4A3E", accent: "#7DF9C1", bed: 4 },
+};
+
+function RoomArt({ type }) {
+  const t = roomTheme[type] || roomTheme.single;
+  const beds = Array.from({ length: Math.min(t.bed, 4) });
+  return (
+    <svg viewBox="0 0 320 140" className="w-full h-32" role="img" aria-hidden="true">
+      <rect width="320" height="140" fill={t.bg} />
+      {/* window with sun */}
+      <rect x="236" y="14" width="64" height="48" rx="6" fill="#F5F7F2" opacity="0.08" />
+      <rect x="236" y="14" width="64" height="48" rx="6" fill="none" stroke={t.accent} strokeWidth="2" />
+      <line x1="268" y1="14" x2="268" y2="62" stroke={t.accent} strokeWidth="1.5" />
+      <line x1="236" y1="38" x2="300" y2="38" stroke={t.accent} strokeWidth="1.5" />
+      <circle cx="282" cy="28" r="7" fill="#FFC93C">
+        <animate attributeName="opacity" values="1;0.5;1" dur="2.5s" repeatCount="indefinite" />
+      </circle>
+      {/* hanging lamp */}
+      <line x1="40" y1="0" x2="40" y2="20" stroke={t.accent} strokeWidth="2" />
+      <circle cx="40" cy="26" r="7" fill="#FFC93C" opacity="0.9">
+        <animate attributeName="opacity" values="0.9;0.4;0.9" dur="3.4s" repeatCount="indefinite" />
+      </circle>
+      {/* beds */}
+      {beds.map((_, i) => {
+        const x = 18 + i * 68;
+        return (
+          <g key={i}>
+            <rect x={x} y="76" width="54" height="34" rx="6" fill={t.accent} />
+            <rect x={x} y="70" width="54" height="10" rx="5" fill="#F5F7F2" />
+            <rect x={x + 4} y="106" width="4" height="14" fill="#0F1F1C" />
+            <rect x={x + 46} y="106" width="4" height="14" fill="#0F1F1C" />
+          </g>
+        );
+      })}
+      {/* small plant */}
+      <rect x="296" y="104" width="14" height="14" rx="2" fill="#FF6A3D" />
+      <path d="M303 104c-6-8 -2-16 0-18 2 2 6 10 0 18z" fill="#0E9F6E" />
+      {/* floor */}
+      <rect x="10" y="120" width="300" height="8" rx="4" fill="#0F1F1C" opacity="0.4" />
+    </svg>
+  );
+}
+
+const RoomsPage = () => {
+  const { token, user } = useAuth();
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filterType, setFilterType] = useState("all");
+
+  const [selectedRoom, setSelectedRoom] = useState(null);
+  const [requestMessage, setRequestMessage] = useState("");
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [reason, setReason] = useState("");
+  const [aadharNumber, setAadharNumber] = useState("");
+  const [aadharFile, setAadharFile] = useState(null);
+  const [aadharPreview, setAadharPreview] = useState("");
+
+  useEffect(() => {
+    fetchRooms();
+  }, []);
+
+  const fetchRooms = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/rooms", { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }, cache: "no-store" });
+      const data = await res.json();
+      setRooms(res.ok && Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError("Could not load rooms. Please make sure the backend server is running.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statusColors = {
+    empty: "bg-[#7DF9C1] text-[#0F1F1C] hc-glow",
+    partial: "bg-[#FFC93C] text-[#0F1F1C]",
+    full: "bg-[#FF6A3D] text-white",
+  };
+
+  const statusLabels = {
+    empty: "Available",
+    partial: "Filling Fast",
+    full: "Full",
+  };
+
+  const filteredRooms =
+    filterType === "all" ? rooms : rooms.filter((r) => r.type === filterType);
+
+  const handleRequestClick = (room) => {
+    if (!user?.isVerified) return;
+    setSelectedRoom(room);
+    setRequestMessage("");
+    setSubmitError("");
+    setSubmitSuccess(false);
+    setReason("");
+    setAadharNumber("");
+    setAadharFile(null);
+    setAadharPreview("");
+  };
+
+  const handleAadharFile = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setSubmitError("Only JPG, PNG or WebP images are allowed");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setSubmitError("Image must be 2 MB or smaller");
+      e.target.value = "";
+      return;
+    }
+    setSubmitError("");
+    setAadharFile(file);
+    setAadharPreview(URL.createObjectURL(file));
+  };
+
+  const handleSendRequest = async () => {
+    setSubmitError("");
+    const cleanAadhar = aadharNumber.replace(/\s+/g, "");
+    if (!reason.trim()) {
+      setSubmitError("Please give a reason for your request");
+      return;
+    }
+    if (!/^\d{12}$/.test(cleanAadhar)) {
+      setSubmitError("Aadhar number must be exactly 12 digits");
+      return;
+    }
+    if (!aadharFile) {
+      setSubmitError("Please upload an image of your Aadhar card");
+      return;
+    }
+
+    setSubmitLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append("roomId", selectedRoom._id);
+      formData.append("message", requestMessage);
+      formData.append("reason", reason.trim());
+      formData.append("aadharNumber", cleanAadhar);
+      formData.append("aadharImage", aadharFile);
+
+      const res = await fetch("http://localhost:5000/api/room-requests", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setSubmitError(data.message || "Could not send request");
+        setSubmitLoading(false);
+        return;
+      }
+
+      setSubmitSuccess(true);
+      setSubmitLoading(false);
+      setTimeout(() => {
+        setSelectedRoom(null);
+      }, 1800);
+    } catch (err) {
+      setSubmitError("Server error. Please try again.");
+      setSubmitLoading(false);
+    }
+  };
+
+  return (
+    <Layout title="Browse Rooms">
+      {!user?.isVerified && (
+        <div className="bg-[#FFC93C]/20 border border-[#FFC93C] rounded-2xl px-5 py-4 mb-5 text-sm text-[#0F1F1C]">
+          <span className="font-bold">Verify your profile first.</span> You can browse rooms, but you can send a room request only after your email and mobile number are verified. Open <a href="/student/profile" className="font-bold underline">My Profile</a> to continue.
+        </div>
+      )}
+      <div className="space-y-6">
+
+        <div className="bg-[#0F1F1C] rounded-2xl p-5 flex items-center gap-3 overflow-x-auto relative overflow-hidden">
+          <MdWbSunny className="text-[#FFC93C] text-2xl flex-shrink-0 hc-float" />
+          <MdFilterList className="text-white/40 text-xl flex-shrink-0" />
+          {["all", "single", "double", "triple", "four"].map((type) => (
+            <button
+              key={type}
+              onClick={() => setFilterType(type)}
+              className={`px-4 py-1.5 rounded-full text-sm font-semibold capitalize whitespace-nowrap transition-all duration-200 ${
+                filterType === type
+                  ? "bg-[#7DF9C1] text-[#0F1F1C] scale-105 shadow-md"
+                  : "bg-white/10 text-white/70 hover:bg-white/20 hover:scale-105"
+              }`}
+            >
+              {type === "all" ? "All Rooms" : `${type} Sharing`}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-400">
+            <div className="w-10 h-10 border-4 border-[#7DF9C1]/50 border-t-[#0E9F6E] rounded-full animate-spin mx-auto mb-4" />
+            Loading rooms...
+          </div>
+        ) : filteredRooms.length === 0 ? (
+          <div className="text-center py-20 text-gray-400">
+            <MdMeetingRoom className="text-5xl mx-auto mb-3 opacity-30" />
+            No rooms found for this filter.
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredRooms.map((room, i) => (
+              <div
+                key={room._id}
+                className="hc-pop-in hc-tilt-card bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <div className="bg-[#0F1F1C] px-4 pt-4 pb-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-display text-2xl leading-none text-white truncate">Room {room.roomNumber}</p>
+                    <p className="text-white/70 text-xs flex items-center gap-1 mt-1.5">
+                      <MdLocationOn className="flex-shrink-0" /> Floor {room.floor} &middot; <span className="capitalize">{room.type} Sharing</span>
+                    </p>
+                  </div>
+                  <span
+                    className={`flex-shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${statusColors[room.status]}`}
+                  >
+                    {statusLabels[room.status]}
+                  </span>
+                </div>
+                <RoomArt type={room.type} />
+
+                <div className="p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <p className="text-gray-400 text-xs">Monthly Rent</p>
+                      <p className="text-xl font-bold text-gray-800 flex items-center">
+                        <MdCurrencyRupee />{room.rent.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-gray-400 text-xs flex items-center gap-1 justify-end"><MdBed /> Occupancy</p>
+                      <p className="text-sm font-semibold text-gray-700">
+                        {room.occupied} / {room.capacity} beds
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="w-full bg-gray-100 rounded-full h-1.5 mb-4 overflow-hidden">
+                    <div
+                      className="h-full bg-[#0E9F6E] rounded-full transition-all duration-700"
+                      style={{ width: `${Math.min(100, (room.occupied / room.capacity) * 100)}%` }}
+                    />
+                  </div>
+
+                  {room.facilities?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mb-4">
+                      {room.facilities.map((f) => (
+                        <span
+                          key={f}
+                          className="text-xs bg-[#7DF9C1]/20 text-[#0E9F6E] px-2.5 py-1 rounded-full font-medium flex items-center gap-1"
+                        >
+                          <MdLocalFlorist className="text-[10px]" /> {f}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
+                    onClick={() => handleRequestClick(room)}
+                    disabled={room.status === "full"}
+                    className="w-full bg-[#0F1F1C] hover:bg-[#16302B] text-white font-semibold py-2.5 rounded-full transition-all hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-2"
+                  >
+                    {room.status === "full" ? "Room Full" : (
+                      <>Request This Room <MdSend className="text-sm" /></>
+                    )}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {selectedRoom && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="hc-pop-in bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h2 className="font-bold text-gray-800">Request Room {selectedRoom.roomNumber}</h2>
+              <button
+                onClick={() => setSelectedRoom(null)}
+                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <MdClose className="text-xl" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {submitSuccess ? (
+                <div className="text-center py-6">
+                  <MdCheckCircle className="text-5xl text-[#0E9F6E] mx-auto mb-3 hc-float" />
+                  <p className="font-bold text-gray-800">Request Sent!</p>
+                  <p className="text-sm text-gray-500 mt-1">Warden will review your request soon.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="bg-[#7DF9C1]/15 rounded-xl p-4 mb-4 text-sm text-[#0E9F6E] flex items-start gap-2">
+                    <MdInfo className="mt-0.5 flex-shrink-0" />
+                    <span>
+                      Floor {selectedRoom.floor} &middot; <span className="capitalize">{selectedRoom.type} Sharing</span> &middot; â‚¹{selectedRoom.rent.toLocaleString("en-IN")}/month
+                    </span>
+                  </div>
+
+                  {submitError && (
+                    <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">
+                      {submitError}
+                    </div>
+                  )}
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                    Reason for requesting this room *
+                  </label>
+                  <textarea
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    rows={2}
+                    placeholder="e.g. Joining college this semester"
+                    className="input-field text-sm resize-none mb-4"
+                  />
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                    Aadhar number (12 digits) *
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={14}
+                    value={aadharNumber}
+                    onChange={(e) => setAadharNumber(e.target.value.replace(/[^\d\s]/g, ""))}
+                    placeholder="1234 5678 9012"
+                    className="input-field text-sm mb-4"
+                  />
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                    Aadhar card image * <span className="font-normal text-gray-400">(JPG/PNG/WebP, max 2 MB)</span>
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAadharFile}
+                    className="block w-full text-sm text-gray-600 mb-3 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#7DF9C1]/20 file:text-[#0E9F6E] file:font-semibold hover:file:bg-[#7DF9C1]/30"
+                  />
+                  {aadharPreview && (
+                    <img
+                      src={aadharPreview}
+                      alt="Aadhar preview"
+                      className="w-full max-h-40 object-contain rounded-xl border border-gray-200 mb-4"
+                    />
+                  )}
+                  <p className="text-xs text-gray-400 mb-4">
+                    Only the warden can view your Aadhar details.
+                  </p>
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                    Message to warden (optional)
+                  </label>
+                  <textarea
+                    value={requestMessage}
+                    onChange={(e) => setRequestMessage(e.target.value)}
+                    rows={3}
+                    placeholder="Any preference or note..."
+                    className="input-field text-sm resize-none mb-4"
+                  />
+
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => setSelectedRoom(null)}
+                      className="flex-1 py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleSendRequest}
+                      disabled={submitLoading}
+                      className="flex-1 py-2.5 bg-[#0F1F1C] hover:bg-[#16302B] text-white font-semibold rounded-xl transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                    >
+                      {submitLoading ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        "Send Request"
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+};
+
+export default RoomsPage;
+
+
+=== ManageRooms.jsx (warden) ===
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import PageBanner from "../../components/common/PageBanner";
+import { useAuth } from "../../context/AuthContext";
+import { MdMeetingRoom, MdAdd, MdEdit, MdDelete, MdClose, MdPhotoLibrary } from "react-icons/md";
+import RoomPhotosModal from "./RoomPhotosModal";
+
+const emptyForm = { roomNumber: "", floor: "", type: "single", capacity: "", rent: "", facilities: "" };
+
+function ManageRoomsWarden() {
+  const { token } = useAuth();
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [photoRoom, setPhotoRoom] = useState(null);
+
+  useEffect(() => {
+    fetchRooms();
+  }, []);
+
+  const fetchRooms = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("http://localhost:5000/api/rooms");
+      const data = await res.json();
+      setRooms(data);
+    } catch (err) {
+      setError("Could not load rooms.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm(emptyForm);
+    setModalOpen(true);
+  };
+
+  const openEdit = (room) => {
+    setEditingId(room._id);
+    setForm({
+      roomNumber: room.roomNumber,
+      floor: room.floor,
+      type: room.type,
+      capacity: room.capacity,
+      rent: room.rent,
+      facilities: (room.facilities || []).join(", "),
+    });
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const payload = {
+        roomNumber: form.roomNumber,
+        floor: Number(form.floor),
+        type: form.type,
+        capacity: Number(form.capacity),
+        rent: Number(form.rent),
+        facilities: form.facilities
+          ? form.facilities.split(",").map((f) => f.trim()).filter(Boolean)
+          : [],
+      };
+      const url = editingId
+        ? `http://localhost:5000/api/rooms/${editingId}`
+        : "http://localhost:5000/api/rooms";
+      const method = editingId ? "PUT" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Could not save room");
+      setSuccessMsg(editingId ? "Room updated." : "Room created.");
+      setModalOpen(false);
+      fetchRooms();
+      setTimeout(() => setSuccessMsg(""), 3000);
+    } catch (err) {
+      setError(err.message || "Could not save room.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setError("");
+    try {
+      const res = await fetch(`http://localhost:5000/api/rooms/${deleteTarget._id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Could not delete room");
+      setSuccessMsg(data.message);
+      setDeleteTarget(null);
+      fetchRooms();
+      setTimeout(() => setSuccessMsg(""), 3000);
+    } catch (err) {
+      setError(err.message || "Could not delete room.");
+      setDeleteTarget(null);
+    }
+  };
+
+  const statusColor = { empty: "bg-gray-100 text-gray-600", partial: "bg-[#FFC93C]/20 text-[#8a6400]", full: "bg-[#FF6A3D]/15 text-[#C2410C]" };
+
+  return (
+    <Layout title="Manage Rooms">
+      <div className="space-y-6">
+        <PageBanner kind="rooms" />
+        <div className="flex items-center justify-between">
+          <p className="text-gray-500 text-sm">Create, edit and remove hostel rooms.</p>
+          <button
+            onClick={openCreate}
+            className="flex items-center gap-2 bg-[#0F1F1C] hover:bg-[#16302B] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
+          >
+            <MdAdd /> Add Room
+          </button>
+        </div>
+
+        {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
+        {successMsg && <div className="bg-[#7DF9C1]/15 border border-green-200 text-[#0F5C3F] text-sm rounded-xl px-4 py-3">{successMsg}</div>}
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-400">
+            <div className="w-10 h-10 border-4 border-[#7DF9C1]/50 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+            Loading rooms...
+          </div>
+        ) : rooms.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 text-center py-20">
+            <MdMeetingRoom className="text-6xl text-gray-200 mx-auto mb-4" />
+            <p className="font-bold text-gray-700 text-lg mb-1">No Rooms Yet</p>
+            <p className="text-gray-400 text-sm">Click "Add Room" to create the first one.</p>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {rooms.map((room) => (
+              <div key={room._id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <h3 className="font-bold text-[#0F1F1C]">Room {room.roomNumber}</h3>
+                    <p className="text-xs text-gray-400">Floor {room.floor} &middot; {room.type}</p>
+                  </div>
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full capitalize ${statusColor[room.status]}`}>
+                    {room.status}
+                  </span>
+                </div>
+                <p className="text-sm text-gray-600 mb-1">
+                  {room.occupied}/{room.capacity} occupied &middot; ₹{room.rent}/month
+                </p>
+                {room.facilities?.length > 0 && (
+                  <p className="text-xs text-gray-400 mb-3">{room.facilities.join(", ")}</p>
+                )}
+                <div className="flex gap-2 pt-2">
+                  <button onClick={() => setPhotoRoom(room)} className="flex-1 flex items-center justify-center gap-1.5 text-[#0F5C3F] hover:bg-[#7DF9C1]/30 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"><MdPhotoLibrary /> Photos ({(room.images || []).length})</button>
+                  <button
+                    onClick={() => openEdit(room)}
+                    className="flex-1 flex items-center justify-center gap-1.5 text-[#0E9F6E] hover:bg-[#7DF9C1]/15 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
+                  >
+                    <MdEdit /> Edit
+                  </button>
+                  <button
+                    onClick={() => setDeleteTarget(room)}
+                    disabled={room.occupied > 0}
+                    title={room.occupied > 0 ? "Cannot delete a room with students" : ""}
+                    className="flex-1 flex items-center justify-center gap-1.5 text-red-600 hover:bg-red-50 text-xs font-semibold px-3 py-2 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <MdDelete /> Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {modalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h2 className="font-bold text-[#0F1F1C]">{editingId ? "Edit Room" : "Add Room"}</h2>
+              <button onClick={() => setModalOpen(false)} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
+                <MdClose className="text-xl" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Room Number</label>
+                  <input
+                    type="text"
+                    required
+                    disabled={!!editingId}
+                    value={form.roomNumber}
+                    onChange={(e) => setForm({ ...form, roomNumber: e.target.value })}
+                    className="input-field text-sm disabled:bg-gray-50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Floor</label>
+                  <input
+                    type="number"
+                    required
+                    value={form.floor}
+                    onChange={(e) => setForm({ ...form, floor: e.target.value })}
+                    className="input-field text-sm"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Type</label>
+                  <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="input-field text-sm">
+                    <option value="single">Single</option>
+                    <option value="double">Double</option>
+                    <option value="triple">Triple</option>
+                    <option value="four">Four</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Capacity</label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={form.capacity}
+                    onChange={(e) => setForm({ ...form, capacity: e.target.value })}
+                    className="input-field text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Rent (₹/month)</label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  value={form.rent}
+                  onChange={(e) => setForm({ ...form, rent: e.target.value })}
+                  className="input-field text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Facilities (comma separated)</label>
+                <input
+                  type="text"
+                  placeholder="WiFi, Attached Bathroom, AC"
+                  value={form.facilities}
+                  onChange={(e) => setForm({ ...form, facilities: e.target.value })}
+                  className="input-field text-sm"
+                />
+              </div>
+              <button type="submit" disabled={saving} className="btn-primary text-sm w-full disabled:opacity-60">
+                {saving ? "Saving..." : editingId ? "Save Changes" : "Create Room"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h2 className="font-bold text-[#0F1F1C]">Delete Room</h2>
+              <button onClick={() => setDeleteTarget(null)} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
+                <MdClose className="text-xl" />
+              </button>
+            </div>
+            <div className="p-6">
+              <p className="text-sm text-gray-600">
+                Delete Room <span className="font-semibold text-[#0F1F1C]">{deleteTarget.roomNumber}</span>? This cannot be undone.
+              </p>
+              <div className="flex gap-3 pt-5">
+                <button onClick={() => setDeleteTarget(null)} className="flex-1 py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 text-sm">
+                  Cancel
+                </button>
+                <button onClick={handleDelete} className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-sm">
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {photoRoom && <RoomPhotosModal room={photoRoom} token={token} onClose={() => setPhotoRoom(null)} onChanged={fetchRooms} />}
+    </Layout>
+  );
+}
+
+export default ManageRoomsWarden;
+
+
+

@@ -1,0 +1,457 @@
+﻿=== RoomRequest model ===
+const mongoose = require("mongoose");
+
+const roomRequestSchema = new mongoose.Schema(
+  {
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
+    student: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    room: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Room",
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+    },
+    message: {
+      type: String,
+      default: "",
+    },
+    reason: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    aadharNumber: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    // Only the saved filename is stored (inside uploads/kyc), never a public URL
+    aadharImage: {
+      type: String,
+      default: "",
+    },
+    wardenNote: {
+      type: String,
+      default: "",
+    },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("RoomRequest", roomRequestSchema);
+
+=== User model ===
+const mongoose = require("mongoose");
+
+const userSchema = new mongoose.Schema(
+  {
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: true,
+    },
+    role: {
+      type: String,
+      enum: ["student", "warden", "admin"],
+      default: "student",
+    },
+    phone: {
+      type: String,
+      default: "",
+    },
+    // Saved filename inside uploads/profiles
+    photo: { type: String, default: "" },
+    roomNumber: {
+      type: String,
+      default: null,
+    },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("User", userSchema);
+
+
+=== roomController: createRoomRequest + getAllottedStudents ===
+const createRoomRequest = async (req, res) => {
+  try {
+    const { roomId, message, reason } = req.body;
+    const aadharNumber = String(req.body.aadharNumber || "").replace(/\s+/g, "");
+    const studentId = req.user._id;
+
+    if (!req.user.isVerified) {
+      removeUploadedFile(req.file);
+      return res.status(403).json({ message: "Please verify your email and mobile number before requesting a room" });
+    }
+
+    if (!reason || !reason.trim()) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Please give a reason for your request" });
+    }
+    if (!/^\d{12}$/.test(aadharNumber)) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Aadhar number must be exactly 12 digits" });
+    }
+    if (!req.file) {
+      return res.status(400).json({ message: "Please upload an image of your Aadhar card" });
+    }
+
+    const room = await Room.findById(roomId);
+    if (!room) {
+      removeUploadedFile(req.file);
+      return res.status(404).json({ message: "Room not found" });
+    }
+    if (room.occupied >= room.capacity) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Room is already full" });
+    }
+
+        if (!sameId(room.hostel, req.user.hostel)) {
+      removeUploadedFile(req.file);
+      return res.status(403).json({ message: "This room belongs to a different hostel" });
+    }
+    const existingRequest = await RoomRequest.findOne({ student: studentId, status: "pending" });
+    if (existingRequest) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "You already have a pending request" });
+    }
+
+    const request = await RoomRequest.create({
+      student: studentId,
+      room: roomId,
+      message: message || "",
+      reason: reason.trim(),
+      aadharNumber,
+      aadharImage: req.file.filename,
+      hostel: room.hostel,
+    });
+    const populated = await request.populate("room student", "roomNumber type rent name email");
+    res.status(201).json(populated);
+  } catch (error) {
+    removeUploadedFile(req.file);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getRoomRequests = async (req, res) => {
+  try {
+    const requests = await RoomRequest.find(hostelFilter(req))
+      .populate("student", "name email phone")
+      .populate("room", "roomNumber type rent floor")
+      .sort({ createdAt: -1 });
+    res.status(200).json(requests);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getMyRoomRequests = async (req, res) => {
+  try {
+    const requests = await RoomRequest.find({ student: req.user._id })
+      .populate("room", "roomNumber type rent floor")
+      .sort({ createdAt: -1 });
+const getAllottedStudents = async (req, res) => {
+  try {
+    const rooms = await Room.find({ ...hostelFilter(req), occupied: { $gt: 0 } })
+      .populate("students", "name email phone roomNumber")
+      .sort({ roomNumber: 1 });
+    res.status(200).json(rooms);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const removeStudentFromRoom = async (req, res) => {
+=== StudentList.jsx ===
+import { useState, useEffect } from "react";
+import Layout from "../../components/common/Layout";
+import PageBanner from "../../components/common/PageBanner";
+import { useAuth } from "../../context/AuthContext";
+import { MdMeetingRoom, MdPerson, MdEmail, MdPhone, MdPersonRemove, MdClose } from "react-icons/md";
+
+function StudentList() {
+  const { token } = useAuth();
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState(null); // { id, name, roomNumber }
+  const [removing, setRemoving] = useState(false);
+  const [actionMsg, setActionMsg] = useState("");
+
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  const fetchStudents = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("http://localhost:5000/api/rooms/allotted-students", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to load students");
+      setRooms(data);
+    } catch (err) {
+      setError(err.message || "Could not load students.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    if (!confirmTarget) return;
+    setRemoving(true);
+    try {
+      const res = await fetch(`http://localhost:5000/api/rooms/remove-student/${confirmTarget.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Could not remove student");
+      setActionMsg(data.message);
+      setConfirmTarget(null);
+      fetchStudents();
+      setTimeout(() => setActionMsg(""), 3000);
+    } catch (err) {
+      setError(err.message || "Could not remove student.");
+      setConfirmTarget(null);
+    } finally {
+      setRemoving(false);
+    }
+  };
+
+  const totalStudents = rooms.reduce((sum, r) => sum + (r.students?.length || 0), 0);
+
+  return (
+    <Layout title="Students">
+      <div className="space-y-6">
+        <PageBanner kind="students" />
+        <p className="text-gray-500 text-sm">
+          All students currently allotted a room, grouped by room. {totalStudents} student(s) across {rooms.length} room(s).
+        </p>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>
+        )}
+        {actionMsg && (
+          <div className="bg-[#7DF9C1]/15 border border-green-200 text-[#0F5C3F] text-sm rounded-xl px-4 py-3">{actionMsg}</div>
+        )}
+
+        {loading ? (
+          <div className="text-center py-20 text-gray-400">
+            <div className="w-10 h-10 border-4 border-[#7DF9C1]/50 border-t-[#0F1F1C] rounded-full animate-spin mx-auto mb-4" />
+            Loading students...
+          </div>
+        ) : rooms.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 text-center py-20">
+            <MdMeetingRoom className="text-6xl text-gray-200 mx-auto mb-4" />
+            <p className="font-bold text-gray-700 text-lg mb-1">No Students Allotted Yet</p>
+            <p className="text-gray-400 text-sm">Approve a room request to see students here.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {rooms.map((room) => (
+              <div key={room._id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <MdMeetingRoom className="text-[#0E9F6E] text-xl" />
+                  <h3 className="font-bold text-[#0F1F1C]">Room {room.roomNumber}</h3>
+                  <span className="text-xs text-gray-400">
+                    {room.occupied}/{room.capacity} occupied &middot; {room.type}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {(room.students || []).map((s) => (
+                    <div
+                      key={s._id}
+                      className="flex items-center justify-between border border-gray-100 rounded-xl px-4 py-3 hover:bg-gray-50"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-[#7DF9C1]/15 text-[#0E9F6E] rounded-full flex items-center justify-center font-bold text-sm">
+                          {s.name?.charAt(0)}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-[#0F1F1C] text-sm flex items-center gap-1">
+                            <MdPerson className="text-gray-400" /> {s.name}
+                          </p>
+                          <p className="text-xs text-gray-400 flex items-center gap-3 mt-0.5">
+                            <span className="flex items-center gap-1"><MdEmail /> {s.email}</span>
+                            {s.phone && <span className="flex items-center gap-1"><MdPhone /> {s.phone}</span>}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => setConfirmTarget({ id: s._id, name: s.name, roomNumber: room.roomNumber })}
+                        className="flex items-center gap-1.5 text-red-600 hover:bg-red-50 text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
+                      >
+                        <MdPersonRemove /> Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {confirmTarget && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h2 className="font-bold text-[#0F1F1C]">Delete Student Account</h2>
+              <button
+                onClick={() => setConfirmTarget(null)}
+                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg"
+              >
+                <MdClose className="text-xl" />
+              </button>
+            </div>
+            <div className="p-6">
+              <p className="text-sm text-gray-600">
+                Remove <span className="font-semibold text-[#0F1F1C]">{confirmTarget.name}</span> from Room{" "}
+                <span className="font-semibold text-[#0F1F1C]">{confirmTarget.roomNumber}</span>? This will free up a
+                slot in the room and clear their room allotment.
+              </p>
+              <div className="flex gap-3 pt-5">
+                <button
+                  onClick={() => setConfirmTarget(null)}
+                  className="flex-1 py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleRemove}
+                  disabled={removing}
+                  className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-sm disabled:opacity-60"
+                >
+                  {removing ? "Deleting..." : "Delete permanently"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+}
+
+export default StudentList;
+
+
+=== BookingRequests.jsx (lines 170-260) ===
+          </div>
+        ) : filteredRequests.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 text-center py-20 text-gray-400">
+            <MdMeetingRoom className="text-5xl mx-auto mb-3 opacity-30" />
+            No {filterStatus !== "all" ? filterStatus : ""} requests found.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredRequests.map((req) => (
+              <div
+                key={req._id}
+                className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 bg-[#7DF9C1]/30 rounded-full flex items-center justify-center text-[#0E9F6E] font-bold">
+                      {req.student?.name?.charAt(0) || "?"}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-[#0F1F1C]">{req.student?.name}</p>
+                      <p className="text-xs text-gray-400 flex items-center gap-3 mt-0.5">
+                        <span className="flex items-center gap-1"><MdEmail className="text-sm" /> {req.student?.email}</span>
+                        {req.student?.phone && (
+                          <span className="flex items-center gap-1"><MdPhone className="text-sm" /> {req.student.phone}</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  {statusBadge(req.status)}
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 bg-gray-50 rounded-xl p-3 mb-3 text-sm">
+                  <div>
+                    <p className="text-gray-400 text-xs">Room</p>
+                    <p className="font-semibold text-gray-700">{req.room?.roomNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Type</p>
+                    <p className="font-semibold text-gray-700 capitalize">{req.room?.type} Sharing</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Rent</p>
+                    <p className="font-semibold text-gray-700 flex items-center"><MdCurrencyRupee className="text-xs" />{req.room?.rent}</p>
+                  </div>
+                </div>
+
+                {req.message && (
+                  <p className="text-sm text-gray-500 mb-3">
+                    <span className="font-medium text-gray-700">Message:</span> {req.message}
+                  </p>
+                )}
+
+                {(req.reason || req.aadharNumber || req.aadharImage) && (
+                  <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 mb-3 text-sm space-y-1.5">
+                    {req.reason && (
+                      <p className="text-gray-600">
+                        <span className="font-medium text-gray-700">Reason:</span> {req.reason}
+                      </p>
+                    )}
+                    {req.aadharNumber && (
+                      <p className="text-gray-600">
+                        <span className="font-medium text-gray-700">Aadhar No:</span>{" "}
+                        <span className="font-mono tracking-wide">
+                          {req.aadharNumber.replace(/(\d{4})(?=\d)/g, "$1 ")}
+                        </span>
+                      </p>
+                    )}
+                    {req.aadharImage ? (
+                      <button
+                        onClick={() => openKyc(req)}
+                        className="text-[#0E9F6E] hover:text-[#0F5C3F] font-semibold text-xs underline"
+                      >
+                        View Aadhar card
+                      </button>
+                    ) : (
+                      <p className="text-xs text-gray-400">No Aadhar image (old request)</p>
+                    )}
+                  </div>
+                )}
+
+                {kycRequest && kycRequest._id === req._id && (
+                  <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-bold text-[#0F1F1C]">
+                          Aadhar card - {req.student?.name}
+                        </h3>
+                        <button onClick={closeKyc} className="text-gray-400 hover:text-gray-600">
+                          <MdClose className="text-xl" />
+                        </button>
+                      </div>
