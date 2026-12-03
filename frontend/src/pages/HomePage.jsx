@@ -827,7 +827,7 @@ function HeroIntro() {
       window.removeEventListener("resize", on);
     };
   }, []);
-  const dash = user && user.role ? "/" + user.role + "/dashboard" : null;
+  const dash = user && user.role ? (user.role === "hosteladmin" ? "/hosteladmin" : "/" + user.role) + "/dashboard" : null;
   const d = (ms) => ({ animationDelay: ms + "ms" });
 
   return (
@@ -1018,7 +1018,7 @@ const HomePage = () => {
   const [menu, setMenu] = useState(false);
   const [pg, setPg] = useState(0);
   const [live, setLive] = useState(null);
-  const dash = user ? "/" + user.role + "/dashboard" : null;
+  const dash = user ? (user.role === "hosteladmin" ? "/hosteladmin" : "/" + user.role) + "/dashboard" : null;
   const f = FEATURES[tab];
   const nav = [["Map", "#map"], ["Features", "#features"], ["How it works", "#how"], ["Hostels", "#hostels"], ["Join", "#join"]];
 

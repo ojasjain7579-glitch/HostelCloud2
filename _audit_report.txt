@@ -1,0 +1,463 @@
+﻿=== BACKEND FILES ===
+backend\addFacilities.js
+backend\billingPreview.js
+backend\check102.js
+backend\checkAadhar.js
+backend\checkMismatch.js
+backend\cleanStudent.js
+backend\editAadhar2.js
+backend\editAadhar3.js
+backend\editDefaultFac.js
+backend\editHostelInfo.js
+backend\editKyc.js
+backend\editMenu.js
+backend\editMess.js
+backend\editMove.js
+backend\editParent2.js
+backend\editRemove.js
+backend\editRent.js
+backend\editWardenDelete.js
+backend\fixDue.js
+backend\fixKhusi.js
+backend\fixOccupied.js
+backend\seedPayments.js
+backend\seedRooms.js
+backend\setCities.js
+backend\stampPosts.js
+backend\verifyMess.js
+backend\verifyRooms.js
+backend\scripts\createAdmin.js
+backend\scripts\migrateToHostels.js
+backend\scripts\seedHostels.js
+backend\scripts\setVerified.js
+backend\src\index.js
+backend\src\config\db.js
+backend\src\config\hostel.js
+backend\src\controllers\adminController.js
+backend\src\controllers\adminDataController.js
+backend\src\controllers\authController.js
+backend\src\controllers\complaintController.js
+backend\src\controllers\hostelController.js
+backend\src\controllers\leaveController.js
+backend\src\controllers\messController.js
+backend\src\controllers\momentController.js
+backend\src\controllers\noticeController.js
+backend\src\controllers\notificationController.js
+backend\src\controllers\otpController.js
+backend\src\controllers\paymentController.js
+backend\src\controllers\resetController.js
+backend\src\controllers\roomController.js
+backend\src\controllers\roomInviteController.js
+backend\src\controllers\signupController.js
+backend\src\controllers\visitorController.js
+backend\src\middleware\authMiddleware.js
+backend\src\middleware\momentsUpload.js
+backend\src\middleware\upload.js
+backend\src\middleware\uploadHostel.js
+backend\src\middleware\uploadProfile.js
+backend\src\middleware\uploadRoom.js
+backend\src\models\Complaint.js
+backend\src\models\Fine.js
+backend\src\models\Hostel.js
+backend\src\models\Leave.js
+backend\src\models\MessSubscription.js
+backend\src\models\Moment.js
+backend\src\models\Notice.js
+backend\src\models\Notification.js
+backend\src\models\Otp.js
+backend\src\models\Payment.js
+backend\src\models\PendingSignup.js
+backend\src\models\Room.js
+backend\src\models\RoomInvite.js
+backend\src\models\RoomRequest.js
+backend\src\models\User.js
+backend\src\models\Visitor.js
+backend\src\routes\adminDataRoutes.js
+backend\src\routes\adminRoutes.js
+backend\src\routes\authRoutes.js
+backend\src\routes\complaintRoutes.js
+backend\src\routes\hostelRoutes.js
+backend\src\routes\leaveRoutes.js
+backend\src\routes\messRoutes.js
+backend\src\routes\momentRoutes.js
+backend\src\routes\noticeRoutes.js
+backend\src\routes\notificationRoutes.js
+backend\src\routes\paymentRoutes.js
+backend\src\routes\roomInviteRoutes.js
+backend\src\routes\roomRequestRoutes.js
+backend\src\routes\roomRoutes.js
+backend\src\routes\visitorRoutes.js
+backend\src\services\billing.js
+backend\src\services\hcUtil.js
+backend\src\services\hostelScope.js
+backend\src\services\otpService.js
+=== FRONTEND SRC FILES ===
+frontend\src\App.css
+frontend\src\App.jsx
+frontend\src\fetchAuth.js
+frontend\src\index.css
+frontend\src\main.jsx
+frontend\src\assets\hero.png
+frontend\src\assets\react.svg
+frontend\src\assets\vite.svg
+frontend\src\components\admin\AdminKit.jsx
+frontend\src\components\auth\AuthShell.jsx
+frontend\src\components\charts\DashBits.jsx
+frontend\src\components\charts\MessLeaveWidget.jsx
+frontend\src\components\charts\Pro.jsx
+frontend\src\components\charts\RentCharts.jsx
+frontend\src\components\common\Badge.jsx
+frontend\src\components\common\Button.jsx
+frontend\src\components\common\EmailGate.jsx
+frontend\src\components\common\GoogleButton.jsx
+frontend\src\components\common\Layout.jsx
+frontend\src\components\common\Loader.jsx
+frontend\src\components\common\Navbar.jsx
+frontend\src\components\common\PageBanner.jsx
+frontend\src\components\common\ProtectedRoute.jsx
+frontend\src\components\common\Sidebar.jsx
+frontend\src\components\common\StatCard.jsx
+frontend\src\components\hc\AdminKit.jsx
+frontend\src\components\hc\FoodArt.jsx
+frontend\src\components\hc\HcKit.jsx
+frontend\src\components\hc\MenuEditor.jsx
+frontend\src\components\hc\MessBoard.jsx
+frontend\src\components\hc\MessBoard.jsx.bak
+frontend\src\components\hc\StudentMessCard.jsx
+frontend\src\components\landing\HomeArt.jsx
+frontend\src\components\landing\HomeExtras.jsx
+frontend\src\components\landing\HostelMap.jsx
+frontend\src\components\landing\HostelsSection.jsx
+frontend\src\components\landing\HostelsSection.new.jsx
+frontend\src\components\landing\Logo.jsx
+frontend\src\components\landing\TopBrand.jsx
+frontend\src\components\rent\MoneyArt.jsx
+frontend\src\components\rent\ReceiptModal.jsx
+frontend\src\components\rooms\RoomCard.jsx
+frontend\src\components\rooms\RoomsHero.jsx
+frontend\src\components\student\KycCard.jsx
+frontend\src\components\student\StudentBanner.jsx
+frontend\src\components\student\StudentKit.jsx
+frontend\src\components\warden\WardenBanner.jsx
+frontend\src\context\AuthContext.jsx
+frontend\src\pages\ForgotPassword.jsx
+frontend\src\pages\homeExtra.css
+frontend\src\pages\HomePage.jsx
+frontend\src\pages\HomePage.jsx.broken-20261023-001251
+frontend\src\pages\homeV3.css
+frontend\src\pages\HostelPage.jsx
+frontend\src\pages\LoginPage.jsx
+frontend\src\pages\RegisterPage.jsx
+frontend\src\pages\admin\AdminDashboard.jsx
+frontend\src\pages\admin\AdminHostels.jsx
+frontend\src\pages\admin\Announcements.jsx
+frontend\src\pages\admin\ComplaintOverview.jsx
+frontend\src\pages\admin\ManageRooms.jsx
+frontend\src\pages\admin\ManageStudents.jsx
+frontend\src\pages\admin\ManageWardens.jsx
+frontend\src\pages\admin\PaymentHistory.jsx
+frontend\src\pages\admin\Reports.jsx
+frontend\src\pages\student\ComplaintPage.jsx
+frontend\src\pages\student\Leave.jsx
+frontend\src\pages\student\Mess.jsx
+frontend\src\pages\student\Mess.jsx.bak
+frontend\src\pages\student\Moments.jsx
+frontend\src\pages\student\MyBookings.jsx
+frontend\src\pages\student\MyRoom.jsx
+frontend\src\pages\student\MyVisitors.jsx
+frontend\src\pages\student\NoticeBoardPage.jsx
+frontend\src\pages\student\RentPayment.jsx
+frontend\src\pages\student\RoomOffers.jsx
+frontend\src\pages\student\RoomsPage.jsx
+frontend\src\pages\student\StudentDashboard.jsx
+frontend\src\pages\student\StudentDashboard.jsx.visitorbak
+frontend\src\pages\student\StudentProfile.jsx
+frontend\src\pages\student\VerifyCard.jsx
+frontend\src\pages\warden\BookingRequests.jsx
+frontend\src\pages\warden\ComplaintManagement.jsx
+frontend\src\pages\warden\LeaveDesk.jsx
+frontend\src\pages\warden\ManageRooms.jsx
+frontend\src\pages\warden\Mess.jsx
+frontend\src\pages\warden\Mess.jsx.bak
+frontend\src\pages\warden\Moments.jsx
+frontend\src\pages\warden\NoticeBoard.jsx
+frontend\src\pages\warden\RentTracker.jsx
+frontend\src\pages\warden\RoomAllotment.jsx
+frontend\src\pages\warden\RoomPhotosModal.jsx
+frontend\src\pages\warden\StudentList.jsx
+frontend\src\pages\warden\Visitors.jsx
+frontend\src\pages\warden\WardenDashboard.jsx
+frontend\src\utils\receipt.js
+frontend\src\utils\rentSlip.js
+=== backend\package.json ===
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "HostelCloud Backend API",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.3",
+    "express": "^5.2.1",
+    "google-auth-library": "^11.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.10.2",
+    "multer": "^2.4.0",
+    "nodemailer": "^10.0.13"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
+=== backend\src\index.js ===
+const express = require("express");
+const cors = require("cors");
+const dotenv = require("dotenv");
+const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
+const roomRoutes = require("./routes/roomRoutes");
+const roomRequestRoutes = require("./routes/roomRequestRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
+const complaintRoutes = require("./routes/complaintRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
+const visitorRoutes = require("./routes/visitorRoutes");
+const roomInviteRoutes = require("./routes/roomInviteRoutes");
+const noticeRoutes = require("./routes/noticeRoutes");
+const momentRoutes = require("./routes/momentRoutes");
+const hostelRoutes = require("./routes/hostelRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+
+dotenv.config();
+connectDB();
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use("/uploads/rooms", express.static(require("path").join(__dirname, "..", "uploads", "rooms")));
+app.use("/uploads/profiles", express.static(require("path").join(__dirname, "..", "uploads", "profiles")));
+
+app.get("/", (req, res) => {
+  res.send("HostelCloud API is running...");
+});
+
+app.use("/api/auth", authRoutes);
+app.use("/api/rooms", roomRoutes);
+app.use("/api/mess", require("./routes/messRoutes"));
+app.use("/api/leave", require("./routes/leaveRoutes"));
+app.use("/api/room-requests", roomRequestRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/complaints", complaintRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/visitors", visitorRoutes);
+app.use("/api/room-invites", roomInviteRoutes);
+app.use("/api/notices", noticeRoutes);
+app.use("/api/moments", momentRoutes);
+app.use("/api/hostels", hostelRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/admin-data", require("./routes/adminDataRoutes"));
+app.use("/uploads/hostels", express.static(require("path").join(__dirname, "..", "uploads", "hostels")));
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+
+
+
+
+
+
+=== backend\src\middleware\authMiddleware.js ===
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+
+const protect = async (req, res, next) => {
+  let token;
+
+  if (req.headers.authorization && req.headers.authorization.startsWith("Bearer")) {
+    try {
+      token = req.headers.authorization.split(" ")[1];
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = await User.findById(decoded.id).select("-password");
+      if (!req.user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+      // Students must verify their email before using anything except the auth routes
+      if (req.user.role === "student" && !req.user.isVerified && !req.originalUrl.startsWith("/api/auth/")) {
+        return res.status(403).json({ message: "Please verify your email first", code: "EMAIL_NOT_VERIFIED" });
+      }
+      next();
+    } catch (error) {
+      return res.status(401).json({ message: "Not authorized, token failed" });
+    }
+  } else {
+    return res.status(401).json({ message: "Not authorized, no token" });
+  }
+};
+
+const authorize = (...roles) => {
+  return (req, res, next) => {
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ message: `Role '${req.user.role}' is not allowed to access this` });
+    }
+    next();
+  };
+};
+
+module.exports = { protect, authorize };
+=== backend\src\models\Room.js ===
+const mongoose = require("mongoose");
+
+const roomSchema = new mongoose.Schema(
+  {
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
+    roomNumber: {
+      type: String,
+      required: true,
+    },
+    floor: {
+      type: Number,
+      required: true,
+    },
+    type: {
+      type: String,
+      enum: ["single", "double", "triple", "four"],
+      required: true,
+    },
+    capacity: {
+      type: Number,
+      required: true,
+    },
+    occupied: {
+      type: Number,
+      default: 0,
+    },
+    rent: {
+      type: Number,
+      required: true,
+    },
+    facilities: {
+      type: [String],
+      default: [],
+    },
+    images: { type: [String], default: [] },
+    students: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+  },
+  { timestamps: true }
+);
+
+// Virtual field: automatically calculate status
+roomSchema.virtual("status").get(function () {
+  if (this.occupied === 0) return "empty";
+  if (this.occupied >= this.capacity) return "full";
+  return "partial";
+});
+
+roomSchema.set("toJSON", { virtuals: true });
+roomSchema.set("toObject", { virtuals: true });
+
+roomSchema.index({ hostel: 1, roomNumber: 1 }, { unique: true });
+
+module.exports = mongoose.model("Room", roomSchema);
+
+
+
+=== backend\src\models\User.js ===
+const mongoose = require("mongoose");
+
+const userSchema = new mongoose.Schema(
+  {
+    hostel: { type: mongoose.Schema.Types.ObjectId, ref: "Hostel", default: null, index: true },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: true,
+    },
+    role: {
+      type: String,
+      enum: ["student", "warden", "admin"],
+      default: "student",
+    },
+    phone: {
+      type: String,
+      default: "",
+    },
+    parentPhone: { type: String, default: "", trim: true },
+    college: { type: String, default: "", trim: true },
+    course: { type: String, default: "", trim: true },
+    // Saved filename inside uploads/profiles
+    photo: { type: String, default: "" },
+    roomNumber: {
+      type: String,
+      default: null,
+    },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("User", userSchema);
+
+
+=== frontend\package.json ===
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.20.0",
+    "jspdf": "^4.2.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-icons": "^5.7.0",
+    "react-router-dom": "^7.18.4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "autoprefixer": "^10.4.17",
+    "oxlint": "^1.81.0",
+    "postcss": "^8.4.35",
+    "tailwindcss": "^3.4.1",
+    "vite": "^8.3.0"
+  }
+}

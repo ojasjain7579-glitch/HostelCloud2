@@ -12,7 +12,7 @@ router.put("/hostels/:id", uploadHostelImages, a.updateHostel);
 router.delete("/hostels/:id/images/:filename", a.removeHostelImage);
 
 router.get("/wardens", a.listWardens);
-router.post("/wardens", a.createWarden);
-router.delete("/wardens/:id", a.deleteWarden);
+router.post("/wardens", (req, res) => res.status(403).json({ message: "Wardens are now created by each Hostel Admin for their own hostel" }));
+router.delete("/wardens/:id", (req, res) => res.status(403).json({ message: "Wardens are removed by the Hostel Admin of their hostel" }));
 
 module.exports = router;

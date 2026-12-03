@@ -1,5 +1,6 @@
 import { Component, useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+const HA_BLOCKED = ["/warden/manage-rooms", "/warden/booking-requests", "/warden/room-allotment", "/warden/visitors", "/warden/moments", "/warden/leave", "/warden/mess", "/warden/dashboard"];
 import { useAuth } from "../../context/AuthContext";
 import EmailGate from "./EmailGate";
 
@@ -42,6 +43,7 @@ const Loader = () => (
 );
 
 function ProtectedRoute({ role, children }) {
+  const loc = useLocation();
   const { user, token, loading, updateUser } = useAuth();
   const needsCheck = !!user && user.role === "student" && user.isVerified !== true;
   const [checked, setChecked] = useState(false);
@@ -58,7 +60,10 @@ function ProtectedRoute({ role, children }) {
 
   if (loading) return <Loader />;
   if (!user) return <Navigate to="/login" replace />;
-  if (role && user.role !== role) return <Navigate to={`/${user.role}/dashboard`} replace />;
+  if (user.role === "hosteladmin" && HA_BLOCKED.some((p) => loc.pathname.startsWith(p))) return <Navigate to="/hosteladmin/dashboard" replace />;
+  const home = user.role;
+  const allowed = !role || user.role === role || (user.role === "hosteladmin" && role === "warden");
+  if (!allowed) return <Navigate to={`/${home}/dashboard`} replace />;
 
   if (needsCheck) {
     if (!checked) return <Loader />;

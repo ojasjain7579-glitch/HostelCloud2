@@ -1,0 +1,1619 @@
+﻿=== MODELS: mentions of hostel ===
+Complaint.js -> 1
+Fine.js -> 2
+Hostel.js -> 2
+Leave.js -> 2
+MessSubscription.js -> 2
+Moment.js -> 1
+Notice.js -> 1
+Notification.js -> 0
+Otp.js -> 0
+Payment.js -> 1
+PendingSignup.js -> 1
+Room.js -> 2
+RoomInvite.js -> 0
+RoomRequest.js -> 1
+User.js -> 1
+Visitor.js -> 1
+=== CONTROLLERS: mentions of hostel ===
+adminController.js -> 48
+adminDataController.js -> 28
+authController.js -> 20
+complaintController.js -> 14
+hostelController.js -> 19
+leaveController.js -> 28
+messController.js -> 31
+momentController.js -> 11
+noticeController.js -> 8
+notificationController.js -> 0
+otpController.js -> 0
+paymentController.js -> 36
+resetController.js -> 0
+roomController.js -> 34
+roomInviteController.js -> 19
+signupController.js -> 10
+visitorController.js -> 7
+=== backend\src\models\Hostel.js ===
+const mongoose = require("mongoose");
+
+const hostelSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, unique: true, trim: true },
+    type: { type: String, enum: ["boys", "girls", "coed"], default: "coed" },
+    city: { type: String, default: "", trim: true },
+    address: { type: String, default: "", trim: true },
+    description: { type: String, default: "", trim: true },
+    contactPhone: { type: String, default: "", trim: true },
+    isActive: { type: Boolean, default: true },
+    images: { type: [String], default: [] },
+    mapLink: { type: String, default: "", trim: true },
+    mess: { type: mongoose.Schema.Types.Mixed, default: {} },
+    leaveRules: { type: mongoose.Schema.Types.Mixed, default: {} },
+    tagline: { type: String, default: "", trim: true },
+    about: { type: String, default: "", trim: true },
+    contactEmail: { type: String, default: "", trim: true },
+    features: { type: [String], default: [] },
+    rules: { type: [String], default: [] },
+    activities: { type: [String], default: [] },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("Hostel", hostelSchema);
+=== backend\src\services\hostelScope.js ===
+const User = require("../models/User");
+
+const sameId = (a, b) => !!a && !!b && String(a._id || a) === String(b._id || b);
+
+// admin: all hostels (or ?hostel=); others: own hostel only
+const hostelFilter = (req) => {
+  if (req.user.role === "admin") return req.query.hostel ? { hostel: req.query.hostel } : {};
+  return { hostel: req.user.hostel };
+};
+
+const canManage = (req, doc) => req.user.role === "admin" || sameId(doc.hostel, req.user.hostel);
+
+const noHostel = (req, res) => {
+  if (req.user.role !== "admin" && !req.user.hostel) {
+    res.status(403).json({ message: "Your account is not linked to a hostel. Please contact the admin." });
+    return true;
+  }
+  return false;
+};
+
+// Staff whose posts a hostel can see: its own wardens + admins (admin posts are global)
+const staffIds = (hostelId) => User.distinct("_id", { $or: [{ hostel: hostelId, role: "warden" }, { role: "admin" }] });
+
+// Filter for posts (notices/moments) a hostel can see: by its staff OR by the hostel stamped on the post (survives warden deletion)
+const postScope = async (hostelId) => ({ $or: [{ postedBy: { $in: await staffIds(hostelId) } }, { hostel: hostelId }] });
+
+// May this user manage something posted by posterId? (admin: yes; warden: only own hostel's warden posts)
+const canManagePoster = async (req, posterId) => {
+  if (req.user.role === "admin") return true;
+  const poster = await User.findById(posterId).select("hostel role");
+  return !!poster && poster.role === "warden" && sameId(poster.hostel, req.user.hostel);
+};
+
+// Same check for a post document (works even when the warden who posted it was deleted)
+const canManagePost = async (req, post) => {
+  if (req.user.role === "admin") return true;
+  if (post.hostel && sameId(post.hostel, req.user.hostel)) return true;
+  return canManagePoster(req, post.postedBy);
+};
+
+module.exports = { sameId, hostelFilter, canManage, noHostel, staffIds, canManagePoster, postScope, canManagePost };
+=== backend\src\config\hostel.js ===
+// Single place for the hostel name. Replace with per-hostel data when multi-hostel is built.
+module.exports = {
+  HOSTEL_NAME: "Sunrise Student Hostel",
+};
+=== backend\scripts\migrateToHostels.js ===
+require("dotenv").config();
+const mongoose = require("mongoose");
+const Hostel = require("../src/models/Hostel");
+const User = require("../src/models/User");
+const Room = require("../src/models/Room");
+const RoomRequest = require("../src/models/RoomRequest");
+const Payment = require("../src/models/Payment");
+const Complaint = require("../src/models/Complaint");
+const Visitor = require("../src/models/Visitor");
+
+(async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+
+  let hostel = await Hostel.findOne({ name: "Sunrise Student Hostel" });
+  if (!hostel) {
+    hostel = await Hostel.create({
+      name: "Sunrise Student Hostel",
+      type: "coed",
+      city: "",
+      address: "",
+      description: "Our first hostel on HostelCloud.",
+    });
+    console.log("Created default hostel:", hostel.name);
+  } else {
+    console.log("Default hostel already exists:", hostel.name);
+  }
+
+  const none = { hostel: null };
+  const r = {
+    students_and_wardens: (await User.updateMany({ ...none, role: { $in: ["student", "warden"] } }, { hostel: hostel._id })).modifiedCount,
+    rooms: (await Room.updateMany(none, { hostel: hostel._id })).modifiedCount,
+    requests: (await RoomRequest.updateMany(none, { hostel: hostel._id })).modifiedCount,
+    payments: (await Payment.updateMany(none, { hostel: hostel._id })).modifiedCount,
+    complaints: (await Complaint.updateMany(none, { hostel: hostel._id })).modifiedCount,
+    visitors: (await Visitor.updateMany(none, { hostel: hostel._id })).modifiedCount,
+  };
+  console.log("Moved into the default hostel:", r);
+
+  // Old rule "roomNumber unique everywhere" is replaced by "unique inside a hostel"
+  try { await Room.collection.dropIndex("roomNumber_1"); console.log("Dropped old roomNumber index"); }
+  catch (e) { console.log("Old roomNumber index: nothing to drop"); }
+  await Room.syncIndexes();
+  console.log("Room indexes:", Object.keys(await Room.collection.indexInformation()));
+
+  await mongoose.disconnect();
+  console.log("Migration finished.");
+})();
+=== backend\scripts\seedHostels.js ===
+require("dotenv").config();
+const mongoose = require("mongoose");
+const Hostel = require("../src/models/Hostel");
+const Room = require("../src/models/Room");
+
+const HOSTELS = [
+  { name: "Sunrise Student Hostel", type: "coed", description: "Our first hostel on HostelCloud." },
+  { name: "Greenview Student Hostel", type: "coed", description: "Our second hostel on HostelCloud." },
+];
+
+const TARGET = { single: 15, double: 15, triple: 10, four: 5 };
+const CAP = { single: 1, double: 2, triple: 3, four: 4 };
+const RENT = { single: 8000, double: 6000, triple: 5000, four: 4000 };
+const FAC = {
+  single: ["WiFi", "Attached Bathroom", "Study Table", "Cupboard"],
+  double: ["WiFi", "Study Table", "Cupboard"],
+  triple: ["WiFi", "Cupboard", "Common Bathroom"],
+  four: ["WiFi", "Common Bathroom"],
+};
+const FLOORS = {
+  1: { single: 9 },
+  2: { single: 6, double: 3 },
+  3: { double: 9 },
+  4: { double: 3, triple: 6 },
+  5: { triple: 4, four: 5 },
+};
+
+const PLAN = [];
+for (const floor of [1, 2, 3, 4, 5]) {
+  let n = 1;
+  for (const [type, count] of Object.entries(FLOORS[floor])) {
+    for (let i = 0; i < count; i++) PLAN.push({ number: `${floor}0${n++}`, floor, type });
+  }
+}
+
+(async () => {
+  if (!Room.schema.path("hostel")) {
+    console.log("Room model has no hostel field yet. Run Stage 1 first (node scripts\\migrateToHostels.js).");
+    process.exit(1);
+  }
+  await mongoose.connect(process.env.MONGO_URI);
+
+  try { await Room.collection.dropIndex("roomNumber_1"); console.log("Dropped old roomNumber index"); } catch (e) {}
+  await Room.syncIndexes();
+
+  for (const h of HOSTELS) {
+    let hostel = await Hostel.findOne({ name: h.name });
+    if (!hostel) hostel = await Hostel.create(h);
+
+    const existing = await Room.find({ hostel: hostel._id });
+    const used = new Set(existing.map((r) => String(r.roomNumber)));
+    const need = { ...TARGET };
+    existing.forEach((r) => { if (need[r.type] > 0) need[r.type]--; });
+
+    const docs = [];
+    const make = (number, floor, type) => {
+      docs.push({
+        hostel: hostel._id, roomNumber: number, floor, type,
+        capacity: CAP[type], rent: RENT[type], facilities: FAC[type],
+      });
+      used.add(number);
+      need[type]--;
+    };
+
+    for (const s of PLAN) {
+      if (used.has(s.number)) continue;
+      if (need[s.type] > 0) make(s.number, s.floor, s.type);
+    }
+    // Any type still short (because an old room already took a planned number) goes to floor 6
+    let extra = 1;
+    for (const type of Object.keys(need)) {
+      while (need[type] > 0) {
+        const number = `60${extra++}`;
+        if (!used.has(number)) make(number, 6, type);
+      }
+    }
+
+    if (docs.length) await Room.insertMany(docs);
+
+    const all = await Room.find({ hostel: hostel._id });
+    const count = (t) => all.filter((r) => r.type === t).length;
+    console.log(`${hostel.name}: added ${docs.length}, total ${all.length} rooms (single ${count("single")}, double ${count("double")}, triple ${count("triple")}, four ${count("four")})`);
+  }
+
+  await mongoose.disconnect();
+  console.log("Done.");
+})();
+=== backend\scripts\createAdmin.js ===
+require("dotenv").config();
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const readline = require("readline");
+const User = require("../src/models/User");
+
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+let muted = false;
+rl._writeToOutput = function (s) {
+  if (!muted) rl.output.write(s);
+  else if (s.includes("\n") || s.includes("\r")) rl.output.write("\n");
+};
+const ask = (q, mute) =>
+  new Promise((resolve) => {
+    rl.output.write(q);
+    muted = !!mute;
+    rl.question("", (a) => { muted = false; resolve(a.trim()); });
+  });
+
+(async () => {
+  const name = await ask("Admin name: ");
+  const email = (await ask("Admin email: ")).toLowerCase();
+  const pw = await ask("Password (min 8 chars, typing hidden): ", true);
+  const pw2 = await ask("Password again: ", true);
+  rl.close();
+
+  if (!name || !/^\S+@\S+\.\S+$/.test(email)) { console.log("Invalid name or email. Nothing created."); process.exit(1); }
+  if (pw.length < 8 || pw !== pw2) { console.log("Passwords must match and be at least 8 characters. Nothing created."); process.exit(1); }
+
+  await mongoose.connect(process.env.MONGO_URI);
+  if (await User.findOne({ email })) {
+    console.log("A user with this email already exists. Nothing created.");
+    await mongoose.disconnect();
+    process.exit(1);
+  }
+  await User.create({
+    name, email,
+    password: await bcrypt.hash(pw, 10),
+    role: "admin",
+    isVerified: true,
+    phone: "",
+    hostel: null,
+  });
+  console.log(`Admin created: ${email}`);
+  await mongoose.disconnect();
+})();
+=== backend\src\controllers\hostelController.js ===
+const mongoose = require("mongoose");
+const Hostel = require("../models/Hostel");
+const Room = require("../models/Room");
+const Moment = require("../models/Moment");
+const path = require("path");
+const fs = require("fs");
+const { staffIds } = require("../services/hostelScope");
+const { MOMENTS_DIR } = require("../middleware/momentsUpload");
+
+// PUBLIC: list of active hostels with live bed / rent summary
+exports.listHostels = async (req, res) => {
+  try {
+    const hostels = await Hostel.find({ isActive: true }).sort({ createdAt: 1 }).lean();
+    const stats = await Room.aggregate([
+      { $match: { hostel: { $in: hostels.map((h) => h._id) } } },
+      {
+        $group: {
+          _id: "$hostel",
+          totalRooms: { $sum: 1 },
+          totalBeds: { $sum: "$capacity" },
+          freeBeds: { $sum: { $max: [0, { $subtract: ["$capacity", "$occupied"] }] } },
+          minRent: { $min: "$rent" },
+          maxRent: { $max: "$rent" },
+          cover: { $max: { $arrayElemAt: ["$images", 0] } },
+        },
+      },
+    ]);
+    const byId = {};
+    stats.forEach((s) => (byId[String(s._id)] = s));
+
+    res.json(
+      hostels.map((h) => {
+        const s = byId[String(h._id)] || {};
+        return {
+          _id: h._id,
+          name: h.name,
+          type: h.type,
+          city: h.city,
+          address: h.address,
+          description: h.description,
+          contactPhone: h.contactPhone,
+          totalRooms: s.totalRooms || 0,
+          totalBeds: s.totalBeds || 0,
+          freeBeds: s.freeBeds || 0,
+          minRent: s.minRent || 0,
+          maxRent: s.maxRent || 0,
+          cover: (h.images && h.images[0]) || s.cover || "",
+        };
+      })
+    );
+  } catch (err) {
+    res.status(500).json({ message: "Could not load hostels" });
+  }
+};
+
+// PUBLIC: one hostel + its rooms (students are never exposed)
+exports.getHostel = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ message: "Hostel not found" });
+    }
+    const hostel = await Hostel.findOne({ _id: id, isActive: true }).lean();
+    if (!hostel) return res.status(404).json({ message: "Hostel not found" });
+
+    const rooms = await Room.find({ hostel: id })
+      .select("-students")
+      .sort({ floor: 1, roomNumber: 1 })
+      .lean({ virtuals: true });
+
+    const summary = {
+      totalRooms: rooms.length,
+      totalBeds: rooms.reduce((a, r) => a + r.capacity, 0),
+      freeBeds: rooms.reduce((a, r) => a + Math.max(0, r.capacity - r.occupied), 0),
+      minRent: rooms.length ? Math.min(...rooms.map((r) => r.rent)) : 0,
+      maxRent: rooms.length ? Math.max(...rooms.map((r) => r.rent)) : 0,
+    };
+    let moments = [];
+    try {
+      const ids = await staffIds(id);
+      const ms = await Moment.find({ postedBy: { $in: ids } }).sort({ createdAt: -1 }).limit(12).lean();
+      moments = ms.map((m) => ({
+        _id: m._id, title: m.title, category: m.category, createdAt: m.createdAt,
+        images: (m.images || []).slice(0, 6).map((f, i) => "/api/hostels/" + id + "/moments/" + m._id + "/image/" + i),
+      }));
+    } catch (e) { moments = []; }
+    res.json({ hostel, summary, rooms, moments });
+  } catch (err) {
+    res.status(500).json({ message: "Could not load hostel" });
+  }
+};
+
+// PUBLIC: one moment photo of this hostel
+exports.getMomentPhoto = async (req, res) => {
+  try {
+    const { id, momentId, index } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(momentId)) return res.status(404).json({ message: "Not found" });
+    const ids = (await staffIds(id)).map(String);
+    const m = await Moment.findById(momentId).lean();
+    if (!m || !ids.includes(String(m.postedBy))) return res.status(404).json({ message: "Not found" });
+    const f = (m.images || [])[Number(index)];
+    if (!f) return res.status(404).json({ message: "Not found" });
+    const p = path.join(MOMENTS_DIR, path.basename(f));
+    if (!fs.existsSync(p)) return res.status(404).json({ message: "Not found" });
+    res.sendFile(p);
+  } catch (e) {
+    res.status(500).json({ message: "Could not load photo" });
+  }
+};
+=== backend\src\routes\hostelRoutes.js ===
+const express = require("express");
+const { listHostels, getHostel, getMomentPhoto } = require("../controllers/hostelController");
+
+const router = express.Router();
+
+router.get("/", listHostels);
+router.get("/:id/moments/:momentId/image/:index", getMomentPhoto);
+router.get("/:id", getHostel);
+
+module.exports = router;
+=== backend\src\routes\adminRoutes.js ===
+const express = require("express");
+const router = express.Router();
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { uploadHostelImages } = require("../middleware/uploadHostel");
+const a = require("../controllers/adminController");
+
+router.use(protect, authorize("admin"));
+
+router.get("/hostels", a.listHostels);
+router.post("/hostels", uploadHostelImages, a.createHostel);
+router.put("/hostels/:id", uploadHostelImages, a.updateHostel);
+router.delete("/hostels/:id/images/:filename", a.removeHostelImage);
+
+router.get("/wardens", a.listWardens);
+router.post("/wardens", a.createWarden);
+router.delete("/wardens/:id", a.deleteWarden);
+
+module.exports = router;
+=== backend\src\controllers\authController.js ===
+const User = require("../models/User");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+
+const generateToken = (id) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "30d" });
+};
+
+const mongoose = require("mongoose");
+const Hostel = require("../models/Hostel");
+
+// Fresh public user (with hostel name) for login / register / google responses
+const loadPublic = async (id) =>
+  publicUser(await User.findById(id).select("-password").populate("hostel", "name type city"));
+
+const registerUser = async (req, res) => {
+  try {
+    // Public registration is student-only. Any "role" in the body is ignored.
+    const { name, email, password, phone, hostelId } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "Please fill all required fields" });
+    }
+    if (!hostelId || !mongoose.Types.ObjectId.isValid(hostelId)) {
+      return res.status(400).json({ message: "Please choose your hostel" });
+    }
+    const hostel = await Hostel.findOne({ _id: hostelId, isActive: true });
+    if (!hostel) {
+      return res.status(400).json({ message: "This hostel is not available" });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanPhone = String(phone || "").replace(/\D/g, "");
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      return res.status(400).json({ message: "Mobile number must be exactly 10 digits" });
+    }
+    if (await User.findOne({ email: cleanEmail })) {
+      return res.status(400).json({ message: "User already exists with this email" });
+    }
+    if (await User.findOne({ phone: cleanPhone })) {
+      return res.status(400).json({ message: "A user already exists with this mobile number" });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    const user = await User.create({
+      name: String(name).trim(),
+      email: cleanEmail,
+      password: hashedPassword,
+      role: "student",
+      phone: cleanPhone,
+      hostel: hostel._id,
+    });
+
+    res.status(201).json({ user: await loadPublic(user._id), token: generateToken(user._id) });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const loginUser = async (req, res) => {
+  try {
+    const { email, password, role } = req.body; // "email" field can hold an email OR a 10-digit mobile
+
+    if (!email || !password) {
+      return res.status(400).json({ message: "Please provide email and password" });
+    }
+
+    const ident = String(email).trim();
+    const digits = ident.replace(/\D/g, "");
+    const byPhone = !ident.includes("@") && /^\d{10}$/.test(digits);
+    const candidates = await User.find(byPhone ? { phone: digits } : { email: ident.toLowerCase() });
+
+    const matched = [];
+    for (const c of candidates) {
+      if (await bcrypt.compare(password, c.password)) matched.push(c);
+    }
+    if (matched.length === 0) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+    const user = matched.find((u) => !role || u.role === role) || matched[0];
+
+    if (role && user.role !== role) {
+      return res.status(401).json({ message: `No ${role} account found with this email` });
+    }
+
+    res.status(200).json({ user: await loadPublic(user._id), token: generateToken(user._id) });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+const fs = require("fs");
+const path = require("path");
+const { PROFILES_DIR } = require("../middleware/uploadProfile");
+
+const publicUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  photo: user.photo,
+  role: user.role,
+  roomNumber: user.roomNumber,
+  isVerified: user.isVerified,
+  hostel: user.hostel && user.hostel.name ? user.hostel._id : (user.hostel || null),
+  ...(user.hostel && user.hostel.name ? { hostelName: user.hostel.name } : {}),
+  createdAt: user.createdAt,
+});
+
+const dropUpload = (file) => {
+  if (file && file.path) fs.unlink(file.path, () => {});
+};
+
+// Fresh data from the database (not the old copy in localStorage)
+const getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select("-password").populate("hostel", "name type city");
+    if (user && user.role === "student") {
+      const RoomModel = require("../models/Room");
+      const inRoom = await RoomModel.findOne({ students: user._id }).select("roomNumber");
+      if (inRoom && user.roomNumber !== inRoom.roomNumber) {
+        await User.updateOne({ _id: user._id }, { roomNumber: inRoom.roomNumber });
+        user.roomNumber = inRoom.roomNumber;
+      }
+    }
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.status(200).json(publicUser(user));
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Name, phone and photo only. Email/role can NOT be changed here.
+const updateProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      dropUpload(req.file);
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const { name, phone } = req.body;
+
+    if (name !== undefined) {
+      if (!String(name).trim()) {
+        dropUpload(req.file);
+        return res.status(400).json({ message: "Name cannot be empty" });
+      }
+      user.name = String(name).trim();
+    }
+
+    if (phone !== undefined) {
+      const cleanPhone = String(phone).replace(/[\s-]/g, "");
+      if (cleanPhone && !/^\d{10}$/.test(cleanPhone)) {
+        dropUpload(req.file);
+        return res.status(400).json({ message: "Phone number must be exactly 10 digits" });
+      }
+      user.phone = cleanPhone;
+    }
+
+    if (req.file) {
+      const oldPhoto = user.photo;
+      user.photo = req.file.filename;
+      if (oldPhoto) fs.unlink(path.join(PROFILES_DIR, path.basename(oldPhoto)), () => {});
+    }
+
+    await user.save();
+    res.status(200).json(publicUser(user));
+  } catch (error) {
+    dropUpload(req.file);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const crypto = require("crypto");
+const { OAuth2Client } = require("google-auth-library");
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+// Continue with Google: Google has already verified the email, so the account is marked verified
+const googleLogin = async (req, res) => {
+  try {
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(500).json({ message: "Google login is not configured on the server" });
+    }
+    const { credential, hostelId } = req.body;
+    if (!credential) return res.status(400).json({ message: "Missing Google credential" });
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    const g = ticket.getPayload();
+    if (!g || !g.email || !g.email_verified) {
+      return res.status(400).json({ message: "Your Google email is not verified" });
+    }
+
+    const email = g.email.toLowerCase();
+    let user = await User.findOne({ email });
+    if (user && user.role !== "student") {
+      return res.status(403).json({ message: "Warden and admin accounts must log in with email and password" });
+    }
+    if (!user) {
+      let gHostel = null;
+      if (hostelId && mongoose.Types.ObjectId.isValid(hostelId)) {
+        gHostel = await Hostel.findOne({ _id: hostelId, isActive: true });
+      }
+      if (!gHostel) {
+        return res.status(400).json({ message: "New here? Choose your hostel on the Sign up page first, then continue with Google.", code: "HOSTEL_REQUIRED" });
+      }      const hashed = await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10);
+      user = await User.create({
+        name: g.name || email.split("@")[0],
+        email,
+        password: hashed,
+        role: "student",
+        phone: "",
+        hostel: gHostel._id,
+        emailVerified: true,
+        isVerified: true,
+      });
+    } else if (!user.emailVerified || !user.isVerified) {
+      user.emailVerified = true;
+      user.isVerified = true;
+      await user.save();
+    }
+
+    res.status(200).json({ user: await loadPublic(user._id), token: generateToken(user._id) });
+  } catch (error) {
+    res.status(401).json({ message: "Google sign-in failed. Please try again." });
+  }
+};
+
+module.exports = { registerUser, loginUser, getMe, updateProfile, googleLogin };
+
+
+
+
+
+=== backend\src\controllers\signupController.js ===
+const crypto = require("crypto");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const User = require("../models/User");
+const Hostel = require("../models/Hostel");
+const PendingSignup = require("../models/PendingSignup");
+const { sendEmailOtp } = require("../services/otpService");
+
+const hash = (code) => crypto.createHash("sha256").update(String(code)).digest("hex");
+const token = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "30d" });
+const mask = (e) => e.replace(/^(.{2}).*(@.*)$/, "$1***$2");
+
+// Step 1: validate everything, then email a code. No account is created yet.
+const registerStart = async (req, res) => {
+  try {
+    const { name, email, password, phone, hostelId } = req.body;
+    if (!name || !String(name).trim() || !email || !password) {
+      return res.status(400).json({ message: "Please fill all required fields" });
+    }
+    if (!hostelId || !mongoose.Types.ObjectId.isValid(hostelId)) {
+      return res.status(400).json({ message: "Please choose your hostel" });
+    }
+    const hostel = await Hostel.findOne({ _id: hostelId, isActive: true });
+    if (!hostel) return res.status(400).json({ message: "This hostel is not available" });
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) return res.status(400).json({ message: "Please enter a valid email address" });
+    const cleanPhone = String(phone || "").replace(/\D/g, "");
+    if (!/^\d{10}$/.test(cleanPhone)) return res.status(400).json({ message: "Mobile number must be exactly 10 digits" });
+    if (String(password).length < 6) return res.status(400).json({ message: "Password must be at least 6 characters" });
+
+    if (await User.findOne({ email: cleanEmail })) return res.status(400).json({ message: "User already exists with this email" });
+    if (await User.findOne({ phone: cleanPhone })) return res.status(400).json({ message: "A user already exists with this mobile number" });
+
+    const existing = await PendingSignup.findOne({ email: cleanEmail });
+    if (existing && Date.now() - new Date(existing.lastSentAt).getTime() < 60 * 1000) {
+      return res.status(429).json({ message: "Please wait a minute before asking for a new code" });
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    await PendingSignup.findOneAndUpdate(
+      { email: cleanEmail },
+      {
+        email: cleanEmail,
+        name: String(name).trim(),
+        phone: cleanPhone,
+        passwordHash: await bcrypt.hash(String(password), 10),
+        hostel: hostel._id,
+        codeHash: hash(code),
+        attempts: 0,
+        lastSentAt: new Date(),
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    let sent;
+    try {
+      sent = await sendEmailOtp(cleanEmail, code);
+    } catch (e) {
+      console.error("Signup email failed:", e.message);
+      await PendingSignup.deleteOne({ email: cleanEmail });
+      return res.status(502).json({ message: "Could not send the code to this email. Please check the address and try again." });
+    }
+    res.status(200).json({
+      message: sent.dev ? "Email service not configured: the code is printed in the backend terminal" : `We sent a 6 digit code to ${mask(cleanEmail)}`,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Step 2: right code -> create the real (verified) account and log the student in
+const registerVerify = async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const code = String(req.body.code || "").trim();
+    if (!email || !code) return res.status(400).json({ message: "Invalid request" });
+
+    const p = await PendingSignup.findOne({ email });
+    if (!p || p.expiresAt < new Date()) {
+      return res.status(400).json({ message: "Code expired. Please go back and sign up again" });
+    }
+    if (p.attempts >= 5) {
+      await PendingSignup.deleteOne({ _id: p._id });
+      return res.status(400).json({ message: "Too many wrong attempts. Please sign up again" });
+    }
+    if (p.codeHash !== hash(code)) {
+      p.attempts += 1;
+      await p.save();
+      return res.status(400).json({ message: "Wrong code" });
+    }
+
+    if (await User.findOne({ email })) {
+      await PendingSignup.deleteOne({ _id: p._id });
+      return res.status(400).json({ message: "User already exists with this email" });
+    }
+    if (await User.findOne({ phone: p.phone })) {
+      await PendingSignup.deleteOne({ _id: p._id });
+      return res.status(400).json({ message: "A user already exists with this mobile number" });
+    }
+
+    const user = await User.create({
+      name: p.name, email, phone: p.phone, password: p.passwordHash,
+      role: "student", isVerified: true, hostel: p.hostel,
+    });
+    await PendingSignup.deleteOne({ _id: p._id });
+
+    const u = await User.findById(user._id).select("-password").populate("hostel", "name");
+    res.status(201).json({
+      user: {
+        id: u._id, name: u.name, email: u.email, phone: u.phone, photo: u.photo, role: u.role,
+        roomNumber: u.roomNumber, isVerified: u.isVerified, createdAt: u.createdAt,
+        hostel: u.hostel ? u.hostel._id : null, hostelName: u.hostel ? u.hostel.name : "",
+      },
+      token: token(u._id),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { registerStart, registerVerify };
+=== backend\src\controllers\adminController.js ===
+const fs = require("fs");
+const path = require("path");
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const Hostel = require("../models/Hostel");
+const Room = require("../models/Room");
+const User = require("../models/User");
+const { HOSTELS_DIR } = require("../middleware/uploadHostel");
+
+const TYPES = ["boys", "girls", "coed"];
+const MAX_IMAGES = 6;
+const dropFiles = (files) => (files || []).forEach((f) => fs.unlink(f.path, () => {}));
+const relPath = (f) => `uploads/hostels/${f.filename}`;
+const validId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const toList = (v) => String(v).split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 30);
+const extraFields = (b) => {
+  const o = {};
+  ["tagline", "about", "contactEmail"].forEach((k) => { if (b[k] !== undefined) o[k] = String(b[k]).trim(); });
+  ["features", "rules", "activities"].forEach((k) => { if (b[k] !== undefined) o[k] = toList(b[k]); });
+  return o;
+};
+
+const listHostels = async (req, res) => {
+  try {
+    const hostels = await Hostel.find().sort({ createdAt: 1 }).lean();
+    const out = [];
+    for (const h of hostels) {
+      const [roomCount, studentCount, wardens] = await Promise.all([
+        Room.countDocuments({ hostel: h._id }),
+        User.countDocuments({ role: "student", hostel: h._id }),
+        User.find({ role: "warden", hostel: h._id }).select("name email").lean(),
+      ]);
+      out.push({ ...h, roomCount, studentCount, wardens });
+    }
+    res.json(out);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const createHostel = async (req, res) => {
+  try {
+    const { name, type, city, address, description, contactPhone, mapLink } = req.body;
+    if (!name || !name.trim()) { dropFiles(req.files); return res.status(400).json({ message: "Hostel name is required" }); }
+    if (type && !TYPES.includes(type)) { dropFiles(req.files); return res.status(400).json({ message: "Type must be boys, girls or coed" }); }
+    if (await Hostel.findOne({ name: name.trim() })) { dropFiles(req.files); return res.status(400).json({ message: "A hostel with this name already exists" }); }
+    const hostel = await Hostel.create({
+      ...extraFields(req.body),
+      name: name.trim(), type: type || "coed", city: city || "", address: address || "",
+      description: description || "", contactPhone: contactPhone || "", mapLink: mapLink || "",
+      images: (req.files || []).map(relPath),
+    });
+    res.status(201).json(hostel);
+  } catch (e) {
+    dropFiles(req.files);
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const updateHostel = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) { dropFiles(req.files); return res.status(404).json({ message: "Hostel not found" }); }
+    const hostel = await Hostel.findById(req.params.id);
+    if (!hostel) { dropFiles(req.files); return res.status(404).json({ message: "Hostel not found" }); }
+    const b = req.body;
+    if (b.type !== undefined && !TYPES.includes(b.type)) { dropFiles(req.files); return res.status(400).json({ message: "Type must be boys, girls or coed" }); }
+    if (b.name !== undefined) {
+      const nm = String(b.name).trim();
+      if (!nm) { dropFiles(req.files); return res.status(400).json({ message: "Hostel name cannot be empty" }); }
+      const dup = await Hostel.findOne({ name: nm, _id: { $ne: hostel._id } });
+      if (dup) { dropFiles(req.files); return res.status(400).json({ message: "A hostel with this name already exists" }); }
+      hostel.name = nm;
+    }
+    ["type", "city", "address", "description", "contactPhone", "mapLink"].forEach((k) => { if (b[k] !== undefined && k !== "type") hostel[k] = b[k]; });
+    if (b.type !== undefined) hostel.type = b.type;
+    Object.assign(hostel, extraFields(b));
+    if (b.isActive !== undefined) hostel.isActive = b.isActive === true || b.isActive === "true";
+    if (req.files && req.files.length) {
+      if (hostel.images.length + req.files.length > MAX_IMAGES) {
+        dropFiles(req.files);
+        return res.status(400).json({ message: `A hostel can have at most ${MAX_IMAGES} photos` });
+      }
+      req.files.forEach((f) => hostel.images.push(relPath(f)));
+    }
+    await hostel.save();
+    res.json(hostel);
+  } catch (e) {
+    dropFiles(req.files);
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const removeHostelImage = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(404).json({ message: "Hostel not found" });
+    const hostel = await Hostel.findById(req.params.id);
+    if (!hostel) return res.status(404).json({ message: "Hostel not found" });
+    const name = path.basename(req.params.filename);
+    const stored = hostel.images.find((i) => path.basename(i) === name);
+    if (!stored) return res.status(404).json({ message: "Photo not found" });
+    hostel.images = hostel.images.filter((i) => i !== stored);
+    await hostel.save();
+    fs.unlink(path.join(HOSTELS_DIR, name), () => {});
+    res.json(hostel);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const listWardens = async (req, res) => {
+  try {
+    const wardens = await User.find({ role: "warden" }).select("-password").populate("hostel", "name").sort({ createdAt: -1 });
+    res.json(wardens);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const createWarden = async (req, res) => {
+  try {
+    const { name, email, phone, password, hostelId } = req.body;
+    if (!name || !email || !password) return res.status(400).json({ message: "Name, email and password are required" });
+    if (String(password).length < 8) return res.status(400).json({ message: "Password must be at least 8 characters" });
+    if (!hostelId || !validId(hostelId) || !(await Hostel.findById(hostelId))) return res.status(400).json({ message: "Please choose a valid hostel" });
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) return res.status(400).json({ message: "Invalid email" });
+    const cleanPhone = String(phone || "").replace(/\D/g, "");
+    if (cleanPhone && !/^\d{10}$/.test(cleanPhone)) return res.status(400).json({ message: "Mobile number must be exactly 10 digits" });
+    if (await User.findOne({ email: cleanEmail })) return res.status(400).json({ message: "A user with this email already exists" });
+    if (cleanPhone && (await User.findOne({ phone: cleanPhone }))) return res.status(400).json({ message: "A user with this mobile number already exists" });
+    const w = await User.create({
+      name: String(name).trim(), email: cleanEmail, phone: cleanPhone,
+      password: await bcrypt.hash(password, 10), role: "warden", isVerified: true, hostel: hostelId,
+    });
+    res.status(201).json(await User.findById(w._id).select("-password").populate("hostel", "name"));
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+const deleteWarden = async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(404).json({ message: "Warden not found" });
+    const w = await User.findOne({ _id: req.params.id, role: "warden" });
+    if (!w) return res.status(404).json({ message: "Warden not found" });
+    // Keep the warden's posts (stamp them with the hostel + name), remove only personal records
+    const Notice = require("../models/Notice");
+    const Moment = require("../models/Moment");
+    for (const M of [Notice, Moment]) {
+      await M.updateMany({ postedBy: w._id, hostel: null }, { $set: { hostel: w.hostel } });
+      await M.updateMany({ postedBy: w._id, $or: [{ posterName: "" }, { posterName: null }] }, { $set: { posterName: w.name } });
+    }
+    for (const n of ["Notification", "Otp"]) {
+      try { await require("../models/" + n).deleteMany({ user: w._id }); } catch (e) {}
+    }
+    await w.deleteOne();
+    res.json({ message: "Warden removed. Their notices and moments are kept as Former warden." });
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
+module.exports = { listHostels, createHostel, updateHostel, removeHostelImage, listWardens, createWarden, deleteWarden };
+=== backend\src\routes\roomRoutes.js ===
+const express = require("express");
+const router = express.Router();
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { uploadRoomImages } = require("../middleware/uploadRoom");
+const {
+  getRooms,
+  getRoomById,
+  createRoom,
+  updateRoom,
+  deleteRoom,
+  getAllottedStudents,
+  removeStudentFromRoom,
+  updateStudentDetails,
+  getStudentAadhar,
+  addRoomImages,
+  removeRoomImage,
+} = require("../controllers/roomController");
+
+router.get("/", getRooms);
+﻿// HC-KYC: student KYC + guardian details, warden view/upload
+const _mu = require("multer");
+const _fs = require("fs");
+const _path = require("path");
+const _User = require("../models/User");
+const _RR = require("../models/RoomRequest");
+const _Room = require("../models/Room");
+const _KYC = _path.resolve(__dirname, "../../uploads/kyc");
+try { _fs.mkdirSync(_KYC, { recursive: true }); } catch (e) {}
+const _up = _mu({
+  storage: _mu.diskStorage({
+    destination: (q, f, cb) => cb(null, _KYC),
+    filename: (q, f, cb) => cb(null, Date.now() + "-" + Math.random().toString(16).slice(2, 10) + (f.mimetype === "image/png" ? ".png" : f.mimetype === "image/webp" ? ".webp" : ".jpg")),
+  }),
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (q, f, cb) => cb(null, ["image/jpeg", "image/png", "image/webp"].includes(f.mimetype)),
+}).single("aadharImage");
+const _upload = (req, res, next) => _up(req, res, (err) => {
+  if (err) return res.status(400).json({ message: err.code === "LIMIT_FILE_SIZE" ? "Image must be 2 MB or smaller" : err.message });
+  next();
+});
+const _drop = (f) => { if (f && f.path) _fs.unlink(f.path, () => {}); };
+const _same = (a, b) => !!a && !!b && String(a._id || a) === String(b._id || b);
+
+const _findAadhar = async (uid) => {
+  const u = await _User.collection.findOne({ _id: uid }, { projection: { aadharImage: 1 } });
+  const names = [];
+  if (u && u.aadharImage) names.push(u.aadharImage);
+  const rqs = await _RR.find({ student: uid, aadharImage: { $exists: true, $nin: ["", null] } }).sort({ createdAt: -1 }).select("aadharImage").lean();
+  rqs.forEach((r) => names.push(r.aadharImage));
+  for (const n of names) {
+    const p = _path.join(_KYC, _path.basename(n));
+    if (_fs.existsSync(p)) return p;
+  }
+  return null;
+};
+
+const _saveKyc = async (uid, body, file) => {
+  const set = {};
+  if (body.aadharNumber !== undefined) {
+    const a = String(body.aadharNumber).replace(/\s+/g, "");
+    if (a && !/^\d{12}$/.test(a)) return { code: 400, message: "Aadhar number must be exactly 12 digits" };
+    if (a) set.aadharNumber = a;
+  }
+  if (body.parentPhone !== undefined) {
+    const p = String(body.parentPhone).replace(/\D/g, "");
+    if (p && !/^\d{10}$/.test(p)) return { code: 400, message: "Parents mobile number must be exactly 10 digits" };
+    set.parentPhone = p;
+  }
+  if (body.college !== undefined) set.college = String(body.college).trim();
+  if (body.course !== undefined) set.course = String(body.course).trim();
+  if (file) set.aadharImage = file.filename;
+  if (!Object.keys(set).length) return { code: 400, message: "Nothing to save" };
+  await _User.collection.updateOne({ _id: uid }, { $set: set });
+  return { code: 200, message: "Saved" };
+};
+
+router.get("/my-kyc", protect, authorize("student"), async (req, res) => {
+  try {
+    const u = await _User.collection.findOne({ _id: req.user._id }, { projection: { aadharNumber: 1, parentPhone: 1, college: 1, course: 1 } });
+    const rq = await _RR.findOne({ student: req.user._id, aadharNumber: { $nin: ["", null] } }).sort({ createdAt: -1 }).select("aadharNumber").lean();
+    const file = await _findAadhar(req.user._id);
+    res.json({ aadharNumber: (u && u.aadharNumber) || (rq && rq.aadharNumber) || "", parentPhone: (u && u.parentPhone) || "", college: (u && u.college) || "", course: (u && u.course) || "", hasImage: !!file });
+  } catch (e) { res.status(500).json({ message: e.message }); }
+});
+
+router.get("/my-kyc/image", protect, authorize("student"), async (req, res) => {
+  try {
+    const p = await _findAadhar(req.user._id);
+    if (!p) return res.status(404).json({ message: "You have not uploaded an Aadhar image yet" });
+    res.sendFile(p);
+  } catch (e) { res.status(500).json({ message: e.message }); }
+});
+
+router.post("/my-kyc", protect, authorize("student"), _upload, async (req, res) => {
+  try {
+    const r = await _saveKyc(req.user._id, req.body || {}, req.file);
+    if (r.code !== 200) _drop(req.file);
+    res.status(r.code).json({ message: r.message });
+  } catch (e) { _drop(req.file); res.status(500).json({ message: e.message }); }
+});
+
+router.post("/kyc-update/:studentId", protect, authorize("warden", "admin"), _upload, async (req, res) => {
+  try {
+    const s = await _User.findById(req.params.studentId).select("role hostel");
+    if (!s || s.role !== "student") { _drop(req.file); return res.status(404).json({ message: "Student not found" }); }
+    if (req.user.role !== "admin" && !_same(s.hostel, req.user.hostel)) { _drop(req.file); return res.status(403).json({ message: "This student belongs to a different hostel" }); }
+    const r = await _saveKyc(s._id, req.body || {}, req.file);
+    if (r.code !== 200) _drop(req.file);
+    res.status(r.code).json({ message: r.message });
+  } catch (e) { _drop(req.file); res.status(500).json({ message: e.message }); }
+});
+
+router.get("/aadhar-file/:studentId", protect, authorize("warden", "admin"), async (req, res) => {
+  try {
+    const s = await _User.findById(req.params.studentId).select("role hostel");
+    if (!s || s.role !== "student") return res.status(404).json({ message: "Student not found" });
+    if (req.user.role !== "admin" && !_same(s.hostel, req.user.hostel)) return res.status(403).json({ message: "This student belongs to a different hostel" });
+    const p = await _findAadhar(s._id);
+    if (!p) return res.status(404).json({ message: "No Aadhar image uploaded yet. Ask the student to upload it from their profile, or upload it here." });
+    res.sendFile(p);
+  } catch (e) { res.status(500).json({ message: e.message }); }
+});
+
+router.get("/students-full", protect, authorize("warden", "admin"), async (req, res) => {
+  try {
+    const f = req.user.role === "admin" ? (req.query.hostel ? { hostel: req.query.hostel } : {}) : { hostel: req.user.hostel };
+    const rooms = await _Room.find({ ...f, occupied: { $gt: 0 } }).sort({ roomNumber: 1 }).lean();
+    const ids = [];
+    rooms.forEach((r) => (r.students || []).forEach((i) => ids.push(i)));
+    const users = await _User.collection.find({ _id: { $in: ids } }, { projection: { password: 0 } }).toArray();
+    const rqs = await _RR.find({ student: { $in: ids } }).sort({ createdAt: -1 }).select("student aadharNumber aadharImage").lean();
+    const byU = {}; users.forEach((u) => { byU[String(u._id)] = u; });
+    const byR = {};
+    rqs.forEach((q) => {
+      const m = byR[String(q.student)] || (byR[String(q.student)] = { aadharNumber: "", files: [] });
+      if (!m.aadharNumber && q.aadharNumber) m.aadharNumber = q.aadharNumber;
+      if (q.aadharImage) m.files.push(q.aadharImage);
+    });
+    const out = rooms.map((r) => ({
+      _id: r._id, roomNumber: r.roomNumber, type: r.type, capacity: r.capacity, occupied: r.occupied,
+      students: (r.students || []).map((id) => {
+        const u = byU[String(id)]; if (!u) return null;
+        const m = byR[String(id)] || { aadharNumber: "", files: [] };
+        const names = (u.aadharImage ? [u.aadharImage] : []).concat(m.files);
+        const hasAadhar = names.some((n) => _fs.existsSync(_path.join(_KYC, _path.basename(n))));
+        return { _id: u._id, name: u.name, email: u.email, phone: u.phone || "", parentPhone: u.parentPhone || "", college: u.college || "", course: u.course || "", aadharNumber: u.aadharNumber || m.aadharNumber || "", hasAadhar };
+      }).filter(Boolean),
+    }));
+    res.json(out);
+  } catch (e) { res.status(500).json({ message: e.message }); }
+});
+
+router.get("/allotted-students", protect, authorize("warden", "admin"), getAllottedStudents);
+router.get("/student-aadhar/:studentId", protect, authorize("warden", "admin"), getStudentAadhar);
+router.put("/student-details/:studentId", protect, authorize("warden", "admin"), updateStudentDetails);
+router.delete("/remove-student/:studentId", protect, authorize("warden", "admin"), removeStudentFromRoom);
+router.post("/:id/images", protect, authorize("warden", "admin"), uploadRoomImages, addRoomImages);
+router.delete("/:id/images/:filename", protect, authorize("warden", "admin"), removeRoomImage);
+router.get(
+  "/:id",
+  protect,
+  async (req, res, next) => {
+    try {
+      const r = await require("../models/Room").findById(req.params.id).select("hostel");
+      if (!r) return res.status(404).json({ message: "Room not found" });
+      if (req.user.role !== "admin" && String(r.hostel) !== String(req.user.hostel)) {
+        return res.status(403).json({ message: "This room belongs to a different hostel" });
+      }
+      next();
+    } catch (e) {
+      res.status(404).json({ message: "Room not found" });
+    }
+  },
+  getRoomById
+);
+router.post("/", protect, authorize("warden", "admin"), createRoom);
+router.put("/:id", protect, authorize("warden", "admin"), updateRoom);
+router.delete("/:id", protect, authorize("warden", "admin"), deleteRoom);
+
+module.exports = router;
+
+
+
+=== backend\src\controllers\roomController.js ===
+const fs = require("fs");
+const path = require("path");
+const Room = require("../models/Room");
+const RoomRequest = require("../models/RoomRequest");
+const User = require("../models/User");
+const { createNotification } = require("./notificationController");
+const { KYC_DIR } = require("../middleware/upload");
+
+const removeUploadedFile = (file) => {
+  if (file && file.path) fs.unlink(file.path, () => {});
+};
+
+const jwt = require("jsonwebtoken");
+
+const sameId = (a, b) => !!a && !!b && String(a._id || a) === String(b._id || b);
+
+// Hostel filter for the logged-in user: admin sees all (or ?hostel=), others only their own hostel
+const hostelFilter = (req) => {
+  if (req.user.role === "admin") return req.query.hostel ? { hostel: req.query.hostel } : {};
+  return { hostel: req.user.hostel };
+};
+
+// Admin can manage anything; warden only records of their own hostel
+const canManage = (req, doc) => req.user.role === "admin" || sameId(doc.hostel, req.user.hostel);
+
+const noHostel = (req, res) => {
+  if (req.user.role !== "admin" && !req.user.hostel) {
+    res.status(403).json({ message: "Your account is not linked to a hostel. Please contact the admin." });
+    return true;
+  }
+  return false;
+};
+const getRooms = async (req, res) => {
+  try {
+        let filter = null;
+    const auth = req.headers.authorization;
+    if (auth && auth.startsWith("Bearer")) {
+      try {
+        const u = await User.findById(jwt.verify(auth.split(" ")[1], process.env.JWT_SECRET).id).select("role hostel");
+        if (u) {
+          if (u.role === "admin") filter = req.query.hostel ? { hostel: req.query.hostel } : {};
+          else filter = { hostel: u.hostel || null };
+        }
+      } catch (e) {}
+    }
+    if (!filter && req.query.hostel) filter = { hostel: req.query.hostel };
+    if (!filter) return res.status(400).json({ message: "Hostel is required" });
+    const rooms = await Room.find(filter).sort({ roomNumber: 1 });
+    res.status(200).json(rooms);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getRoomById = async (req, res) => {
+  try {
+    const room = await Room.findById(req.params.id).populate("students", "name email");
+    if (!room) return res.status(404).json({ message: "Room not found" });
+    res.status(200).json(room);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const BASIC_FAC = ["WiFi", "Study Table", "Study Chair", "Bed with Mattress", "Cupboard", "Attached Bathroom", "Ceiling Fan", "LED Lights", "24x7 Water", "RO Drinking Water", "Geyser (Hot Water)", "Power Backup", "Laundry Access", "CCTV Corridor"];
+const PREMIUM_RENT = 7000;
+
+const createRoom = async (req, res) => {
+  try {
+    const { roomNumber, floor, type, capacity, rent, facilities } = req.body;
+        if (noHostel(req, res)) return;
+    const hostelId = req.user.role === "admin" ? req.body.hostel : req.user.hostel;
+    if (!hostelId) return res.status(400).json({ message: "Hostel is required" });
+    const exists = await Room.findOne({ roomNumber, hostel: hostelId });
+    if (exists) return res.status(400).json({ message: "Room number already exists" });
+    let facs = Array.isArray(facilities) ? facilities.filter(Boolean) : [];
+    if (facs.length === 0) { facs = BASIC_FAC.slice(); if (Number(rent) >= PREMIUM_RENT) facs.push("AC", "Balcony"); }
+    const room = await Room.create({ hostel: hostelId, roomNumber, floor, type, capacity, rent, facilities: facs });
+    res.status(201).json(room);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const createRoomRequest = async (req, res) => {
+  try {
+    const { roomId, message, reason } = req.body;
+    const aadharNumber = String(req.body.aadharNumber || "").replace(/\s+/g, "");
+    const studentId = req.user._id;
+
+    if (!req.user.isVerified) {
+      removeUploadedFile(req.file);
+      return res.status(403).json({ message: "Please verify your email and mobile number before requesting a room" });
+    }
+
+    if (!reason || !reason.trim()) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Please give a reason for your request" });
+    }
+    if (!/^\d{12}$/.test(aadharNumber)) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Aadhar number must be exactly 12 digits" });
+    }
+    if (!req.file) {
+      return res.status(400).json({ message: "Please upload an image of your Aadhar card" });
+    }
+
+    // HC-PARENT
+    const parentPhone = String(req.body.parentPhone || "").replace(/\D/g, "");
+    const college = String(req.body.college || "").trim();
+    const course = String(req.body.course || "").trim();
+    if (!/^\d{10}$/.test(parentPhone)) { removeUploadedFile(req.file); return res.status(400).json({ message: "Parents mobile number must be exactly 10 digits" }); }
+    if (!college) { removeUploadedFile(req.file); return res.status(400).json({ message: "Please enter your college or coaching name" }); }
+    const room = await Room.findById(roomId);
+    if (!room) {
+      removeUploadedFile(req.file);
+      return res.status(404).json({ message: "Room not found" });
+    }
+    if (room.occupied >= room.capacity) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "Room is already full" });
+    }
+
+        if (!sameId(room.hostel, req.user.hostel)) {
+      removeUploadedFile(req.file);
+      return res.status(403).json({ message: "This room belongs to a different hostel" });
+    }
+    const existingRequest = await RoomRequest.findOne({ student: studentId, status: "pending" });
+    if (existingRequest) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ message: "You already have a pending request" });
+    }
+
+    const request = await RoomRequest.create({
+      student: studentId,
+      room: roomId,
+      message: message || "",
+      reason: reason.trim(),
+      aadharNumber,
+      aadharImage: req.file.filename,
+      parentPhone,
+      college,
+      course,
+      hostel: room.hostel,
+    });
+    await User.findByIdAndUpdate(req.user._id, { parentPhone, college, course });
+    const populated = await request.populate("room student", "roomNumber type rent name email");
+    res.status(201).json(populated);
+  } catch (error) {
+    removeUploadedFile(req.file);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getRoomRequests = async (req, res) => {
+  try {
+    const requests = await RoomRequest.find(hostelFilter(req))
+      .populate("student", "name email phone parentPhone college course")
+      .populate("room", "roomNumber type rent floor")
+      .sort({ createdAt: -1 });
+    res.status(200).json(requests);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getMyRoomRequests = async (req, res) => {
+  try {
+    const requests = await RoomRequest.find({ student: req.user._id })
+      .populate("room", "roomNumber type rent floor")
+      .sort({ createdAt: -1 });
+    res.status(200).json(requests);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Warden/admin only (enforced in the route): sends the Aadhar image file
+const getKycImage = async (req, res) => {
+  try {
+    const request = await RoomRequest.findById(req.params.id);
+        if (request && !canManage(req, request)) {
+      return res.status(403).json({ message: "This request belongs to a different hostel" });
+    }
+    if (!request || !request.aadharImage) {
+      return res.status(404).json({ message: "No Aadhar image found for this request" });
+    }
+    const filePath = path.join(KYC_DIR, path.basename(request.aadharImage));
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ message: "Image file is missing on the server" });
+    }
+    res.sendFile(filePath);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const updateRoomRequest = async (req, res) => {
+  try {
+    const { status, wardenNote } = req.body;
+    const request = await RoomRequest.findById(req.params.id).populate("room");
+
+    if (!request) return res.status(404).json({ message: "Request not found" });
+    if (!canManage(req, request)) return res.status(403).json({ message: "This request belongs to a different hostel" });
+    if (request.status !== "pending") {
+      return res.status(400).json({ message: "Request already processed" });
+    }
+
+    if (status === "approved") {
+      const room = await Room.findById(request.room._id);
+      if (room.occupied >= room.capacity) {
+        return res.status(400).json({ message: "Room is already full" });
+      }
+      room.occupied += 1;
+      room.students.push(request.student);
+      await room.save();
+      await User.findByIdAndUpdate(request.student, { roomNumber: room.roomNumber });
+      // HC-MOVE: leave any other room first, so the student is never in two rooms
+      const olds = await Room.find({ students: request.student, _id: { $ne: room._id } });
+      for (const o of olds) { o.students = o.students.filter((id) => String(id) !== String(request.student)); o.occupied = o.students.length; await o.save(); }
+    }
+
+    request.status = status;
+    request.wardenNote = wardenNote || "";
+    await request.save();
+
+    await createNotification({
+      userId: request.student,
+      title: status === "approved" ? "Room Request Approved!" : "Room Request Rejected",
+      message: status === "approved"
+        ? `Your request for Room ${request.room.roomNumber} has been approved.`
+        : `Your request for Room ${request.room.roomNumber} was rejected.${wardenNote ? " Note: " + wardenNote : ""}`,
+      type: "room",
+      link: status === "approved" ? "/student/my-room" : "/student/rooms",
+    });
+
+    const populated = await request.populate("student", "name email phone");
+    res.status(200).json(populated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const getAllottedStudents = async (req, res) => {
+  try {
+    const rooms = await Room.find({ ...hostelFilter(req), occupied: { $gt: 0 } })
+      .populate("students", "name email phone roomNumber parentPhone college course")
+      .sort({ roomNumber: 1 })
+      .lean();
+    const ids = [];
+    rooms.forEach((r) => (r.students || []).forEach((s) => { if (s) ids.push(s._id); }));
+    const reqs = await RoomRequest.find({ student: { $in: ids } }).sort({ createdAt: -1 }).select("student aadharNumber parentPhone college course").lean();
+    const map = {};
+    reqs.forEach((q) => {
+      const k = String(q.student);
+      const m = map[k] || (map[k] = { aadharNumber: "", parentPhone: "", college: "", course: "" });
+      ["aadharNumber", "parentPhone", "college", "course"].forEach((f) => { if (!m[f] && q[f]) m[f] = q[f]; });
+    });
+    rooms.forEach((r) => {
+      r.students = (r.students || []).filter(Boolean).map((s) => {
+        const m = map[String(s._id)] || {};
+        return { ...s, parentPhone: s.parentPhone || m.parentPhone || "", college: s.college || m.college || "", course: s.course || m.course || "", aadharNumber: m.aadharNumber || "" };
+      });
+    });
+    res.status(200).json(rooms);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Warden/admin only: sends the student's uploaded Aadhar image
+const getStudentAadhar = async (req, res) => {
+  try {
+    const student = await User.findById(req.params.studentId);
+    if (!student || student.role !== "student") return res.status(404).json({ message: "Student not found" });
+    if (!canManage(req, student)) return res.status(403).json({ message: "This student belongs to a different hostel" });
+    const rqs = await RoomRequest.find({ student: student._id, aadharImage: { $exists: true, $nin: ["", null] } }).sort({ createdAt: -1 });
+    if (!rqs.length) return res.status(404).json({ message: "This student has no Aadhar upload on record. They were allotted without a room request." });
+    for (const rq of rqs) {
+      const fp = path.join(KYC_DIR, path.basename(rq.aadharImage));
+      if (fs.existsSync(fp)) return res.sendFile(fp);
+    }
+    return res.status(404).json({ message: "Aadhar is on record but the image file is missing on the server." });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const updateStudentDetails = async (req, res) => {
+  try {
+    const student = await User.findById(req.params.studentId);
+    if (!student || student.role !== "student") return res.status(404).json({ message: "Student not found" });
+    if (!canManage(req, student)) return res.status(403).json({ message: "This student belongs to a different hostel" });
+    const parentPhone = String(req.body.parentPhone || "").replace(/\D/g, "");
+    if (parentPhone && !/^\d{10}$/.test(parentPhone)) return res.status(400).json({ message: "Parents mobile number must be exactly 10 digits" });
+    student.parentPhone = parentPhone;
+    student.college = String(req.body.college || "").trim();
+    student.course = String(req.body.course || "").trim();
+    await student.save();
+    res.status(200).json({ message: "Details saved", parentPhone: student.parentPhone, college: student.college, course: student.course });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const removeStudentFromRoom = async (req, res) => {
+  try {
+    const student = await User.findById(req.params.studentId);
+    if (!student) return res.status(404).json({ message: "Student not found" });
+    if (student.role && student.role !== "student") {
+      return res.status(400).json({ message: "Only student accounts can be removed here" });
+    }
+    if (!canManage(req, student)) return res.status(403).json({ message: "This student belongs to a different hostel" });
+
+    const Payment = require("../models/Payment");
+    const PendingSignup = require("../models/PendingSignup");
+    const sid = student._id;
+    const name = student.name;
+    const oldRoomNumber = student.roomNumber || "";
+
+    // 1. Room(s) se nikalo aur occupied sahi karo
+    const or = [{ students: sid }];
+    if (student.roomNumber) or.push({ roomNumber: student.roomNumber, hostel: student.hostel });
+    const rooms = await Room.find({ $or: or });
+    for (const room of rooms) {
+      room.students = room.students.filter((id) => String(id) !== String(sid));
+      room.occupied = room.students.length;
+      await room.save();
+    }
+
+    // 2. Payment history rakho, bas student ka snapshot save karo
+    await Payment.updateMany({ student: sid }, { $set: { studentInfo: { name: student.name, email: student.email, phone: student.phone, roomNumber: oldRoomNumber } } });
+
+    // 3. Student ke personal records hatao (jin models mein User ka ref hai)
+    const personal = ["Notification", "Otp", "RoomInvite", "RoomRequest", "Visitor", "Complaint", "Moment", "MessSubscription", "Leave", "Fine"];
+    for (const n of personal) {
+      let M;
+      try { M = require("../models/" + n); } catch (e) { continue; }
+      const paths = [];
+      M.schema.eachPath((p, t) => { if (t.options && t.options.ref === "User") paths.push(p); });
+      for (const p of paths) {
+        const q = {};
+        q[p] = sid;
+        await M.deleteMany(q);
+      }
+    }
+
+    // 4. Pending signup (wahi email/mobile)
+    const or2 = [];
+    if (student.email) or2.push({ email: student.email });
+    if (student.phone) or2.push({ phone: student.phone });
+    if (or2.length) await PendingSignup.deleteMany({ $or: or2 });
+
+    // 5. Account hamesha ke liye delete
+    await User.deleteOne({ _id: sid });
+
+    res.status(200).json({ message: name + " removed" + (oldRoomNumber ? " from Room " + oldRoomNumber : "") + " and account deleted" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const updateRoom = async (req, res) => {
+  try {
+    const { floor, type, capacity, rent, facilities } = req.body;
+    const room = await Room.findById(req.params.id);
+    if (!room) return res.status(404).json({ message: "Room not found" });
+
+        if (!canManage(req, room)) return res.status(403).json({ message: "This room belongs to a different hostel" });
+    if (capacity !== undefined && Number(capacity) < room.occupied) {
+      return res.status(400).json({ message: `Cannot set capacity below current occupancy (${room.occupied})` });
+    }
+
+    if (floor !== undefined) room.floor = floor;
+    if (type !== undefined) room.type = type;
+    if (capacity !== undefined) room.capacity = capacity;
+    if (rent !== undefined) room.rent = rent;
+    if (facilities !== undefined) room.facilities = facilities;
+
+    await room.save();
+    res.status(200).json(room);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const deleteRoom = async (req, res) => {
+  try {
+    const room = await Room.findById(req.params.id);
+    if (!room) return res.status(404).json({ message: "Room not found" });
+        if (!canManage(req, room)) return res.status(403).json({ message: "This room belongs to a different hostel" });
+    if (room.occupied > 0) {
+      return res.status(400).json({ message: "Cannot delete a room that has students allotted" });
+    }
+    await room.deleteOne();
+    res.status(200).json({ message: `Room ${room.roomNumber} deleted` });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const { ROOMS_DIR } = require("../middleware/uploadRoom");
+
+const dropFiles = (files) => {
+  (files || []).forEach((f) => require("fs").unlink(f.path, () => {}));
+};
+
+// Warden/admin: add photos to a room (max 12 per room)
+const addRoomImages = async (req, res) => {
+  try {
+    const room = await Room.findById(req.params.id);
+    if (!room) {
+      dropFiles(req.files);
+      return res.status(404).json({ message: "Room not found" });
+    }
+        if (!canManage(req, room)) { dropFiles(req.files); return res.status(403).json({ message: "This room belongs to a different hostel" }); }
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ message: "Please choose at least one photo" });
+    }
+    if (room.images.length + req.files.length > 12) {
+      dropFiles(req.files);
+      return res.status(400).json({ message: "A room can have at most 12 photos" });
+    }
+    req.files.forEach((f) => room.images.push(f.filename));
+    await room.save();
+    res.status(200).json(room);
+  } catch (error) {
+    dropFiles(req.files);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Warden/admin: delete one photo from a room
+const removeRoomImage = async (req, res) => {
+  try {
+    const room = await Room.findById(req.params.id);
+    if (!room) return res.status(404).json({ message: "Room not found" });
+        if (!canManage(req, room)) return res.status(403).json({ message: "This room belongs to a different hostel" });
+    const name = require("path").basename(req.params.filename);
+    if (!room.images.includes(name)) {
+      return res.status(404).json({ message: "Photo not found on this room" });
+    }
+    room.images = room.images.filter((i) => i !== name);
+    await room.save();
+    require("fs").unlink(require("path").join(ROOMS_DIR, name), () => {});
+    res.status(200).json(room);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = {
+  addRoomImages,
+  removeRoomImage,
+  getRooms,
+  getRoomById,
+  createRoom,
+  updateRoom,
+  deleteRoom,
+  createRoomRequest,
+  getRoomRequests,
+  getMyRoomRequests,
+  getKycImage,
+  updateRoomRequest,
+  getAllottedStudents,
+  removeStudentFromRoom,
+  updateStudentDetails,
+  getStudentAadhar,
+};
+
+
+
+

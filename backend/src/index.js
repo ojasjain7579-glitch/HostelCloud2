@@ -1,4 +1,5 @@
-﻿const express = require("express");
+/* env first */ require("dotenv").config();
+const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const connectDB = require("./config/db");
@@ -16,6 +17,7 @@ const hostelRoutes = require("./routes/hostelRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 
 dotenv.config();
+if (!process.env.JWT_SECRET) console.error("WARNING: JWT_SECRET is missing in backend/.env. Logins will fail.");
 connectDB();
 
 const app = express();
@@ -27,6 +29,19 @@ app.use("/uploads/profiles", express.static(require("path").join(__dirname, ".."
 
 app.get("/", (req, res) => {
   res.send("HostelCloud API is running...");
+});
+
+const HC_STARTED = new Date().toISOString();
+app.get("/api/health", (req, res) => {
+  const states = ["disconnected", "connected", "connecting", "disconnecting"];
+  res.json({
+    ok: true,
+    db: states[require("mongoose").connection.readyState] || "unknown",
+    jwtSecretSet: !!process.env.JWT_SECRET,
+    jwtSecretLength: String(process.env.JWT_SECRET || "").length,
+    pid: process.pid,
+    startedAt: HC_STARTED,
+  });
 });
 
 app.use("/api/auth", authRoutes);
@@ -44,6 +59,14 @@ app.use("/api/moments", momentRoutes);
 app.use("/api/hostels", hostelRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin-data", require("./routes/adminDataRoutes"));
+app.use("/api/hostel-requests", require("./routes/hostelRequestRoutes"));
+app.use("/api/platform", require("./routes/platformRoutes"));
+app.use("/api/apply-otp", require("./routes/applyOtpRoutes"));
+app.use("/api/verify", require("./routes/verifyRoutes"));
+app.use("/api/warden-data", require("./routes/wardenDataRoutes"));
+app.use("/api/platform", require("./routes/platformPlusRoutes"));
+app.use("/api/hostel-admin/data", require("./routes/hostelAdminDataRoutes"));
+app.use("/api/hostel-admin", require("./routes/hostelAdminRoutes"));
 app.use("/uploads/hostels", express.static(require("path").join(__dirname, "..", "uploads", "hostels")));
 
 const PORT = process.env.PORT || 5000;

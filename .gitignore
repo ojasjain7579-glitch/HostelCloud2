@@ -10,3 +10,8 @@ build/
 
 # Private uploaded documents and user files
 backend/uploads/
+
+node_modules/
+_backups/
+*.bak*
+*.manualbackup

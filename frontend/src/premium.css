@@ -1,0 +1,53 @@
+html { scroll-behavior: smooth; }
+::selection { background: #7DF9C1; color: #0F1F1C; }
+* { scrollbar-width: thin; scrollbar-color: #c7d1c4 transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #c7d1c4; border-radius: 99px; }
+*::-webkit-scrollbar-thumb:hover { background: #9fb09b; }
+@keyframes hcPage { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hc-page { animation: hcPage .35s cubic-bezier(.2,.8,.2,1) both; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid rgba(125,249,193,.9); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hc-page { animation: none !important; } }
+
+/* ===== dark app shell: Super Admin and Hostel Admin pages ===== */
+.app-dark{--cx-card:#101c19;--cx-line:#1e312c;--cx-ink:#EAF7F1;--cx-mute:#8EA69C;--cx-track:#1d2e29;color:#EAF7F1}
+.app-dark .dk{background:none!important;padding:0!important;border-radius:0!important}
+.app-dark .pm-card,.app-dark .hq-row,.app-dark .pm-modal{background:var(--cx-card);border-color:var(--cx-line);color:var(--cx-ink)}
+.app-dark .pm-inp{background:#0c1714;color:#EAF7F1;border-color:#1e312c}
+.app-dark .pm-inp::placeholder{color:#6f877d}
+.app-dark select.pm-inp option{background:#0c1714;color:#EAF7F1}
+.app-dark .pm-lab{color:#cfe3da}
+.app-dark .pm-chip{background:#0c1714;color:#cfe3da;border-color:#1e312c}
+.app-dark .pm-chip.on{background:#7DF9C1;color:#0A1210;border-color:#7DF9C1}
+.app-dark .pm-err{background:#2a1512;border-color:#5b2a22;color:#ffb4a0}
+.app-dark .pm-sk{background:linear-gradient(90deg,#13231f 25%,#1a2f29 50%,#13231f 75%);background-size:200% 100%}
+.app-dark .hq-stage.on{border-color:#7DF9C1}
+.app-dark .hq-chip{background:#1a2a26;color:#7b9188}
+.app-dark .hq-chip.ok{background:rgba(18,184,134,.2);color:#7DF9C1}
+.app-dark .pm-wrap :not(.pm-btn)[style*="color: rgb(15, 31, 28)"],
+.app-dark .pm-wrap :not(.pm-btn)[style*="color: rgb(51, 65, 60)"],
+.app-dark .pm-wrap :not(.pm-btn)[style*="color: rgb(29, 43, 38)"],
+.app-dark .pm-wrap :not(.pm-btn)[style*="color: rgb(74, 90, 82)"]{color:#EAF7F1!important}
+.app-dark .pm-wrap [style*="background: rgb(255, 255, 255)"]{background:#0c1714!important}
+.app-dark .pm-wrap [style*="rgb(223, 229, 220)"]{border-color:#1e312c!important}
+/* ===== light defaults and fonts for the admin pages ===== */
+:root{--cx-card:#fff;--cx-line:#e5e9e3;--cx-ink:#0F1F1C;--cx-mute:#5B6E65;--cx-track:#eef1ec}
+.pm-wrap,.cx-card,.al-wrap{font-family:'Manrope','Segoe UI',system-ui,sans-serif}
+.pm-h1,.cx-v,.cx-h,.al-name{font-family:'Sora','Manrope',sans-serif;letter-spacing:-.02em}
+/* ===== Warden theme v2: slate and cyan ===== */
+html[data-role="warden"]{--ac:#06B6D4;--acl:#A5F3FC;--acText:#0E7490;--dk:#0F172A;--dk2:#1E293B;--h1:#17233B;--h2:#0A1020;--glow:6,182,212;--page:#F3F6F9}
+html[data-role="warden"] .hz-card{border-radius:14px;border-left:1px solid var(--line)}
+html[data-role="warden"] .hz-card.hz-dark{border-left:1px solid rgba(var(--glow),.3)}
+html[data-role="warden"] .hz-more{color:var(--acText)}
+/* ===== light theme with a soft dark texture, for every role ===== */
+html[data-role="hosteladmin"]{--page:#EEF2EB;--glow:31,203,141}
+html:is([data-role="admin"],[data-role="warden"],[data-role="student"],[data-role="hosteladmin"]) .hz-app,
+html:is([data-role="admin"],[data-role="warden"],[data-role="student"],[data-role="hosteladmin"]) .flex.min-h-screen[style]{
+  background-image:radial-gradient(rgba(15,31,28,.11) 1px,transparent 1.3px),repeating-linear-gradient(135deg,rgba(15,31,28,.032) 0 1px,transparent 1px 8px),radial-gradient(900px 420px at 85% -10%,rgba(var(--glow,31,203,141),.15),transparent 60%),radial-gradient(700px 360px at 0% 100%,rgba(var(--glow,31,203,141),.09),transparent 60%)!important;
+  background-size:22px 22px,auto,auto,auto!important;background-color:var(--page,#EEF2EB)!important}
+.hz-app::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 190px rgba(10,16,14,.09);z-index:0}
+.hz-side{position:relative;z-index:3}
+.hz-col{position:relative;z-index:1}
+/* hover lifts never worked because the entry animation kept the final transform. This fixes it. */
+.hz-card,.hz-kpi,.mr-card,.mr-tile,.sd-p,.sd-qa,.sd-n,.rp-b,.ap-card,.ap-st,.sa-h,.sa2-lr,.wh-t,.wd-t,.st-card,.hb2-i,.hb2-t,.bm-t,.cb-note,.dk-c,.rm-d{animation-fill-mode:backwards!important}

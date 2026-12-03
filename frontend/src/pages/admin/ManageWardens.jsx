@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Layout from "../../components/common/Layout";
 import { useAuth } from "../../context/AuthContext";
 import { HcCss, Hero, Toast, B, call, INK, HEAD } from "../../components/hc/HcKit";
@@ -40,8 +40,8 @@ export default function ManageWardens() {
     <Layout title="Wardens">
       <HcCss />
       <div className="hk space-y-6">
-        <Hero kicker="Admin panel" title="Wardens" sub="Appoint a warden for each hostel. Wardens can only see their own hostel." tiles={[["Wardens", list.length, <MdSupervisorAccount />, "#7DF9C1"], ["Hostels", hostels.length, <MdApartment />, "#FFC93C"], ["Hostels without warden", noWarden, <MdWarning />, "#FF8A5C"]]}>
-          <B c="#FFC93C" onClick={() => { setF({ ...EMPTY, hostelId: hostels[0] ? hostels[0]._id : "" }); setFe(""); setModal(true); }}><MdAdd /> Add warden</B>
+        <Hero kicker="Admin panel" title="Wardens" sub="Wardens are appointed by each Hostel Admin. You can view them here and remove one if needed." tiles={[["Wardens", list.length, <MdSupervisorAccount />, "#7DF9C1"], ["Hostels", hostels.length, <MdApartment />, "#FFC93C"], ["Hostels without warden", noWarden, <MdWarning />, "#FF8A5C"]]}>
+          {/* wardens are created by each Hostel Admin */}
         </Hero>
         <Err>{err}</Err>
         {loading ? <p className="text-center py-16" style={{ color: "#6B7B73" }}>Loading wardens...</p> : list.length === 0 ? <p className="text-center py-16" style={{ color: "#6B7B73" }}>No wardens yet.</p> : (
@@ -51,7 +51,7 @@ export default function ManageWardens() {
                 <div className="flex items-center gap-3">
                   <span className="w-14 h-14 rounded-full flex items-center justify-center text-xl font-extrabold text-white" style={{ background: c }}>{w.name && w.name.charAt(0).toUpperCase()}</span>
                   <div className="min-w-0 flex-1"><p className="font-extrabold truncate" style={HEAD}>{w.name}</p><p className="text-xs font-bold px-2 py-0.5 rounded-full inline-block mt-1" style={{ background: c + "22", color: c }}>{(w.hostel && w.hostel.name) || "No hostel"}</p></div>
-                  <button onClick={() => setDel(w)} className="text-[#FF6A3D] text-xl p-1" aria-label="Remove warden"><MdDelete /></button>
+                  {/* wardens are removed by the Hostel Admin */}
                 </div>
                 <p className="text-sm mt-3 flex items-center gap-2"><MdEmail style={{ color: "#6B7B73" }} />{w.email}</p>
                 {w.phone && <p className="text-sm mt-1 flex items-center gap-2"><MdPhone style={{ color: "#6B7B73" }} />{w.phone}</p>}
