@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { MdChevronLeft, MdChevronRight, MdSearch } from "react-icons/md";
 import Sidebar from "../common/Sidebar";
@@ -256,13 +256,16 @@ export function BrandFoot() {
 export function HzShell({ title, children }) {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
+  useLayoutEffect(() => {
+    try { const u = JSON.parse(localStorage.getItem("user") || "null"); if (u && u.role) document.documentElement.setAttribute("data-role", u.role); } catch (e) {}
+  }, [loc.pathname]);
   return (
     <div className="hz hz-app">
       <style>{FONT}</style><style>{CSS}</style>
       <div className="hz-side"><Sidebar open={open} setOpen={setOpen} /></div>
       <div className="hz-col">
         <Navbar title={title} onMenuClick={() => setOpen(true)} />
-        <div className="hz-scroll"><div className="hz-in" key={loc.pathname}>{children}<BrandFoot /></div></div>
+        <div className="hz-scroll"><div className="hz-in" key={loc.pathname}>{children}</div></div>
       </div>
     </div>
   );
@@ -271,7 +274,7 @@ export function HzShell({ title, children }) {
 export function Head({ kicker, title, sub, children, em }) {
   return (
     <div className="hz-head">
-      <div><p className="hz-kick">{kicker}</p><h1 className="hz-title">{title}{em && <span className="hz-stk">{em}</span>}</h1>{sub && <p className="hz-psub">{sub}</p>}</div>
+      <div><p className="hz-kick">{kicker}</p><h1 className="hz-title">{title}</h1>{sub && <p className="hz-psub">{sub}</p>}</div>
       {children && <div className="hz-acts">{children}</div>}
     </div>
   );
@@ -293,7 +296,7 @@ export function Num({ v, f }) { const x = useCount(v); return <>{f ? f(x) : Math
 
 export function Kpi({ icon, label, value, f, sub, color, i = 0, extra, stk }) {
   return (
-    <div className="hz-card hz-kpi" style={{ "--i": i }}>{(stk || STK[label]) && <span className="hz-stk2">{stk || STK[label]}</span>}
+    <div className="hz-card hz-kpi" style={{ "--i": i }}>
       <div className="hz-kl"><em style={{ background: color + "26", color: tx(color) }}>{icon}</em>{label}</div>
       <div className="hz-kv"><Num v={value} f={f} /></div>
       <div className="hz-ks">{sub}</div>

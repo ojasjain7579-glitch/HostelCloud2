@@ -1,14 +1,11 @@
-﻿const nodemailer = require("nodemailer");
+﻿const createMailer = require("./mailer");
 
 const sendEmailOtp = async (to, code) => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+  if (!process.env.EMAIL_USER || !(process.env.BREVO_API_KEY || process.env.EMAIL_PASS)) {
     console.log(`[DEV] Email OTP for ${to}: ${code}`);
     return { dev: true };
   }
-  const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-  });
+  const transporter = createMailer();
   await transporter.sendMail({
     from: `"HostelCloud" <${process.env.EMAIL_USER}>`,
     to,
@@ -39,14 +36,11 @@ const sendSmsOtp = async (phone, code) => {
 };
 
 const sendResetEmail = async (to, code) => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+  if (!process.env.EMAIL_USER || !(process.env.BREVO_API_KEY || process.env.EMAIL_PASS)) {
     console.log(`[DEV] Password reset code for ${to}: ${code}`);
     return { dev: true };
   }
-  const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-  });
+  const transporter = createMailer();
   await transporter.sendMail({
     from: `"HostelCloud" <${process.env.EMAIL_USER}>`,
     to,

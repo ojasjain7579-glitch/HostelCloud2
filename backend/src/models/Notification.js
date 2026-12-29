@@ -17,7 +17,7 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["room", "payment", "complaint", "notice", "visitor", "general"],
+      enum: ["room", "payment", "complaint", "notice", "visitor", "enquiry", "general"],
       default: "general",
     },
     isRead: {
@@ -33,3 +33,4 @@ const notificationSchema = new mongoose.Schema(
 );
 
 module.exports = mongoose.model("Notification", notificationSchema);
+

@@ -1,6 +1,17 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { MdArrowBack, MdArrowForward, MdVerifiedUser, MdLock, MdApartment } from "react-icons/md";
+import { MdArrowBack, MdArrowForward, MdVerifiedUser, MdLock, MdApartment, MdSchool, MdSupervisorAccount, MdCheckCircle, MdReceiptLong, MdBuild } from "react-icons/md";
+
+const AUD2 = [
+  { icon: <MdSchool />, t: "Students", d: "Walk the hostel map, book a room, pay rent and ask for leave from your phone.", chips: ["Room map", "Rent and receipts", "Mess menu"] },
+  { icon: <MdSupervisorAccount />, t: "Wardens", d: "Allotments, requests, visitors, mess and complaints on one desk.", chips: ["Bed map", "Requests", "Notices"] },
+  { icon: <MdApartment />, t: "Hostel owners", d: "List your hostel, appoint wardens and watch rent and occupancy live.", chips: ["List hostel", "Wardens", "Reports"] },
+];
+const DOORS = [];
+{
+  const ST = ["free", "part", "full", "free", "part", "full", "part", "free", "free", "full", "free", "part", "free", "full", "part"];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const k = r * 5 + c; DOORS.push({ x: 96 + c * 36, y: 70 + r * 38, s: ST[k], d: ((k * 0.9) % 7).toFixed(1) + "s" }); }
+}
 
 const AUD = [
   { em: "\u{1F393}", t: "Students", d: "Find a room, pay rent, raise complaints and see everything from your phone.", chips: ["Book rooms", "Pay rent", "Complaints"] },
@@ -61,6 +72,21 @@ const CSS = `
 @media (max-height:800px){.hcA-ch,.hcA-sub{display:none}}
 @media (max-height:660px){.hcA-scene,.hcA-ad{display:none}}
 
+.hcA-ac{opacity:.82;align-items:center;position:relative;overflow:hidden}
+.hcA-ac.on{opacity:1;transform:translateX(4px);box-shadow:0 18px 28px -20px rgba(0,0,0,.7)}
+.hcA-ae{width:46px;height:46px;border-radius:14px;font-size:24px;color:#fff;background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.hcA-ac.on .hcA-ae{background:linear-gradient(145deg,#7DF9C1,#1FCB8D);color:#06251A}
+.hcA-ad{display:block!important}
+.hcA-ch{margin-top:7px}
+.hcA-ac:not(.on) .hcA-ch{display:none}
+.hcA-pr{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#7DF9C1;transform-origin:left;animation:hcA-prog 3.6s linear both}
+@keyframes hcA-prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hcA-fc svg{color:#0B7A55;font-size:16px;vertical-align:-3px;margin-right:6px}
+.hcA-dr{transform-box:fill-box;transform-origin:left center;animation:hcA-open 7s ease-in-out infinite;animation-delay:var(--d)}
+.hcA-dr.free{fill:#34D399}
+.hcA-dr.part{fill:#FBBF24}
+.hcA-dr.full{fill:#FB7185}
+@keyframes hcA-open{0%,10%,100%{transform:scaleX(1)}4%{transform:scaleX(.22)}}
 .hcA-main{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px 22px;background:radial-gradient(520px 300px at 100% 0%,rgba(31,203,141,.13),transparent 65%),#F3F6F1}
 .hcA-wrap{width:100%;max-width:460px}
 .hcA-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap}
@@ -125,16 +151,17 @@ const AuthShell = ({ title, subtitle, children, footer }) => {
 
         <div className="hcA-mid">
           <h2 className="hcA-h">One platform for <span>every hostel.</span></h2>
-          <p className="hcA-sub">Built for the three people who make a hostel work. Pick yours.</p>
+          <p className="hcA-sub">Built for the three people who make a hostel work.</p>
           <div className="hcA-aud">
-            {AUD.map((x, i) => (
+            {AUD2.map((x, i) => (
               <div key={x.t} className={"hcA-ac" + (i === a ? " on" : "")} onMouseEnter={() => setA(i)} onClick={() => setA(i)}>
-                <span className="hcA-ae">{x.em}</span>
+                <span className="hcA-ae">{x.icon}</span>
                 <div>
                   <p className="hcA-at">{x.t}</p>
-                  {i === a && <p className="hcA-ad" key={"d" + a}>{x.d}</p>}
-                  {i === a && <div className="hcA-ch" key={"c" + a}>{x.chips.map((c) => <i key={c}>{c}</i>)}</div>}
+                  <p className="hcA-ad">{x.d}</p>
+                  <div className="hcA-ch">{x.chips.map((c) => <i key={c}>{c}</i>)}</div>
                 </div>
+                {i === a && <i className="hcA-pr" key={"p" + a} />}
               </div>
             ))}
           </div>
@@ -142,18 +169,25 @@ const AuthShell = ({ title, subtitle, children, footer }) => {
 
         <div className="hcA-scene" aria-hidden="true">
           <svg viewBox="0 0 360 210" preserveAspectRatio="xMidYMax meet">
-            <circle cx="300" cy="46" r="20" fill="#FFD66B" opacity=".9" />
-            <rect x="0" y="192" width="360" height="18" fill="#08120F" />
-            <rect x="100" y="42" width="160" height="150" rx="10" fill="#16352B" stroke="#7DF9C1" strokeOpacity=".4" />
-            <polygon points="92,46 180,10 268,46" fill="#0F2A22" stroke="#7DF9C1" strokeOpacity=".5" />
-            {wins.map((w, i) => <rect key={i} className="hcA-w" x={w[0]} y={w[1]} width="20" height="26" rx="4" fill="#1C4034" style={{ animationDelay: w[2] + "s" }} />)}
-            <rect x="168" y="150" width="24" height="42" rx="5" fill="#7DF9C1" />
-            <circle cx="60" cy="176" r="14" fill="#14503C" /><rect x="58" y="176" width="4" height="16" fill="#0B2A20" />
-            <circle cx="304" cy="172" r="18" fill="#14503C" /><rect x="302" y="172" width="4" height="20" fill="#0B2A20" />
+            <defs>
+              <linearGradient id="hcaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgba(125,249,193,.28)" /><stop offset="1" stopColor="rgba(125,249,193,0)" /></linearGradient>
+              <linearGradient id="hcaB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#14382C" /><stop offset="1" stopColor="#0E2A21" /></linearGradient>
+            </defs>
+            <rect x="0" y="186" width="360" height="24" fill="url(#hcaG)" />
+            <polygon points="70,64 180,22 290,64" fill="#0F2A22" stroke="#7DF9C1" strokeOpacity=".5" />
+            <rect x="80" y="62" width="200" height="124" rx="6" fill="url(#hcaB)" stroke="#7DF9C1" strokeOpacity=".4" />
+            {[0, 1, 2].map((r) => <line key={r} x1="80" x2="280" y1={106 + r * 38 - 36 + 38} y2={106 + r * 38 - 36 + 38} stroke="rgba(125,249,193,.14)" />)}
+            {DOORS.map((d, i) => (
+              <g key={i}>
+                <path d={"M" + d.x + " " + (d.y + 30) + " V" + (d.y + 10) + " a12 12 0 0 1 24 0 V" + (d.y + 30) + " Z"} fill="#08150F" />
+                <path className={"hcA-dr " + d.s} style={{ "--d": d.d }} d={"M" + d.x + " " + (d.y + 30) + " V" + (d.y + 10) + " a12 12 0 0 1 24 0 V" + (d.y + 30) + " Z"} />
+              </g>
+            ))}
+            <rect x="166" y="156" width="28" height="30" rx="4" fill="#0A1B14" stroke="#7DF9C1" strokeOpacity=".5" />
           </svg>
-          <span className="hcA-fc c1">{"\u2705"} Room booked</span>
-          <span className="hcA-fc c2">{"\u{1F4B8}"} Rent paid {"\u20B9"}6,000</span>
-          <span className="hcA-fc c3">{"\u{1F4EE}"} Complaint solved</span>
+          <span className="hcA-fc c1"><MdCheckCircle />Room booked</span>
+          <span className="hcA-fc c2"><MdReceiptLong />Rent paid {"\u20B9"}6,000</span>
+          <span className="hcA-fc c3"><MdBuild />Complaint solved</span>
         </div>
 
         <div className="hcA-trust">

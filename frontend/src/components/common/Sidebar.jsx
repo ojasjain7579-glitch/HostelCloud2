@@ -1,9 +1,9 @@
-import { useAuth } from "../../context/AuthContext";
+﻿import { useAuth } from "../../context/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   MdClose, MdHome, MdDashboard, MdMeetingRoom, MdBookOnline, MdPayment, MdReport, MdCampaign, MdPerson, MdLogout,
   MdPeople, MdAssignment, MdAssessment, MdReceiptLong, MdGroups, MdCelebration, MdApartment, MdInsights,
-  MdRestaurant as SbMess, MdExitToApp as SbLeave,
+  MdRestaurant as SbMess, MdExitToApp as SbLeave, MdQuestionAnswer,
 } from "react-icons/md";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -56,6 +56,7 @@ const menuConfig = {
       { label: "Wardens", icon: <MdPeople />, link: "/hosteladmin/wardens" },
       { label: "Announcements", icon: <MdCampaign />, link: "/hosteladmin/announcements" },
       { label: "My Applications", icon: <MdAssignment />, link: "/hosteladmin/applications" },
+      { label: "Enquiries", icon: <MdQuestionAnswer />, link: "/hosteladmin/enquiries" },
     ] },
     { title: "Insights", items: [
       { label: "Rent", icon: <MdReceiptLong />, link: "/hosteladmin/rent" },
@@ -200,3 +201,4 @@ function Sidebar({ open, setOpen }) {
 }
 
 export default Sidebar;
+

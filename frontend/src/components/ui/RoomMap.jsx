@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 
 const TL = { single: "Single", double: "Double", triple: "Triple", four: "4 sharing" };
 const stOf = (r) => ((r.occupied || 0) >= (r.capacity || 1) ? "full" : (r.occupied || 0) > 0 ? "part" : "free");
@@ -93,7 +93,7 @@ export default function RoomMap({ rooms, onPick, selectedId, disabled, mode = "w
           <div className="rm-fl" key={f} style={{ "--f": keys.length - 1 - idx }}>
             <div className="rm-pl"><small>{f === 0 ? "GROUND" : "FLOOR"}</small><b>{f === 0 ? "G" : f}</b><div className="rm-pb"><i style={{ width: (beds ? Math.round((occ * 100) / beds) : 0) + "%" }} /></div><span>{occ}/{beds} beds</span></div>
             <div className="rm-cor">
-              <span className="rm-lift" title="Lift and stairs">{"\u{1F6D7}"}</span>
+              <span className="rm-lift" style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".1em", color: "#475569" }} title="Lift and stairs">LIFT</span>
               {rs.map((r) => {
                 const s = stOf(r);
                 const dis = disabled ? disabled(r) : false;

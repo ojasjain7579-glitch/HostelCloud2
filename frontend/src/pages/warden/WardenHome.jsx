@@ -1,21 +1,21 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useApi, API } from "../../components/ui/Premium";
 import { HzShell, Card, Badge, Num, inr, short, nice, scol, ago } from "../../components/ui/Hz";
 import BedMapPro from "../../components/ui/BedMapPro";
-import { MdArrowForward } from "react-icons/md";
+import { MdArrowForward, MdMeetingRoom, MdAssignment, MdMoveToInbox, MdReceiptLong, MdPeople, MdGroups, MdExitToApp, MdRestaurant, MdPhotoLibrary, MdCampaign, MdReport, MdHotel } from "react-icons/md";
 
 const TYPE = { boys: "Boys hostel", girls: "Girls hostel", coed: "Co-ed hostel" };
 const RT = { single: "Single", double: "Double", triple: "Triple", four: "4 sharing" };
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const SC = [
-  ["Manage Rooms", "/warden/manage-rooms", "\u{1F6CF}\uFE0F", "#E0F2FE"], ["Room Allotment", "/warden/room-allotment", "\u{1F5DD}\uFE0F", "#E0E7FF"],
-  ["Booking Requests", "/warden/booking-requests", "\u{1F4E5}", "#CCFBF1"], ["Rent Tracker", "/warden/rent-tracker", "\u{1F4B8}", "#DCFCE7"],
-  ["Students", "/warden/students", "\u{1F393}", "#FEF3C7"], ["Visitors", "/warden/visitors", "\u{1F6AA}", "#E0F2FE"],
-  ["Leave and Gate", "/warden/leave", "\u{1F558}", "#FCE7F3"], ["Mess", "/warden/mess", "\u{1F37D}\uFE0F", "#FEF3C7"],
-  ["Moments", "/warden/moments", "\u{1F389}", "#E0E7FF"], ["Notice Board", "/warden/notice-board", "\u{1F4CC}", "#CCFBF1"],
-  ["Complaints", "/warden/complaints", "\u{1F4EE}", "#FFE4E6"],
+  ["Manage Rooms", "/warden/manage-rooms", <MdMeetingRoom />, "#E0F2FE"], ["Room Allotment", "/warden/room-allotment", <MdAssignment />, "#E0E7FF"],
+  ["Booking Requests", "/warden/booking-requests", <MdMoveToInbox />, "#CCFBF1"], ["Rent Tracker", "/warden/rent-tracker", <MdReceiptLong />, "#DCFCE7"],
+  ["Students", "/warden/students", <MdPeople />, "#FEF3C7"], ["Visitors", "/warden/visitors", <MdGroups />, "#E0F2FE"],
+  ["Leave and Gate", "/warden/leave", <MdExitToApp />, "#FCE7F3"], ["Mess", "/warden/mess", <MdRestaurant />, "#FEF3C7"],
+  ["Moments", "/warden/moments", <MdPhotoLibrary />, "#E0E7FF"], ["Notice Board", "/warden/notice-board", <MdCampaign />, "#CCFBF1"],
+  ["Complaints", "/warden/complaints", <MdReport />, "#FFE4E6"],
 ];
 const AV = ["#0891B2", "#6366F1", "#0E7490", "#14B8A6", "#64748B", "#8B5CF6"];
 
@@ -95,10 +95,10 @@ export default function WardenHome() {
   const first = ((user && user.name) || "").split(" ")[0] || "there";
   const todo = rq.pending + cm.open;
   const tiles = [
-    ["\u{1F4E5}", rq.pending, "Booking requests", "/warden/booking-requests", rq.pending > 0, null],
-    ["\u{1F4EE}", cm.open, "Open complaints", "/warden/complaints", cm.open > 0, null],
-    ["\u{1F4B8}", rent.overdue, "Rent overdue", "/warden/rent-tracker", rent.overdue > 0, short],
-    ["\u{1F511}", rm.free, "Free beds", "/warden/room-allotment", false, null],
+    [<MdMoveToInbox />, rq.pending, "Booking requests", "/warden/booking-requests", rq.pending > 0, null],
+    [<MdReport />, cm.open, "Open complaints", "/warden/complaints", cm.open > 0, null],
+    [<MdReceiptLong />, rent.overdue, "Rent overdue", "/warden/rent-tracker", rent.overdue > 0, short],
+    [<MdHotel />, rm.free, "Free beds", "/warden/room-allotment", false, null],
   ];
 
   return (

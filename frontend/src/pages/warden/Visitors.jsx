@@ -27,7 +27,7 @@ const Visitors = () => {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/visitors", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/visitors`, {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
       });
@@ -53,7 +53,7 @@ const Visitors = () => {
     setActionLoading(true);
     setActionError("");
     try {
-      const res = await fetch(`http://localhost:5000/api/visitors/${modal._id}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/visitors/${modal._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status: actionType, wardenNote: note }),

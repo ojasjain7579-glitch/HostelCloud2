@@ -30,7 +30,7 @@ const BookingRequests = () => {
     setKycError("");
     setKycLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/room-requests/${req._id}/kyc-image`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/room-requests/${req._id}/kyc-image`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) {
@@ -65,7 +65,7 @@ const BookingRequests = () => {
   const fetchRequests = async () => {
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/room-requests", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/room-requests`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -88,7 +88,7 @@ const BookingRequests = () => {
     setActionLoading(true);
     setActionError("");
     try {
-      const res = await fetch(`http://localhost:5000/api/room-requests/${actionModal._id}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/room-requests/${actionModal._id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

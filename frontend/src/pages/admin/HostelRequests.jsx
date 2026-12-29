@@ -1,9 +1,10 @@
-﻿import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useApi } from "../../components/ui/Premium";
 import { HzShell, Head, SearchBox, Num, ago } from "../../components/ui/Hz";
 import ApplicationReview from "../../components/ui/ApplicationReview";
 import { refNo } from "../../components/ui/ApplicationLetter";
+import EmptyArt from "../../components/ui/EmptyArt";
 
 const STAGES = [
   { k: "pending", t: "In review", em: "\u23F3", c: "#F5B400", bg: "#FFF6DC", hint: "Waiting for your stamp" },
@@ -102,7 +103,7 @@ export default function HostelRequests() {
             <div className="ap-col" key={s.k}>
               <div className="ap-ch" style={{ "--c": s.c }}><i /><b>{s.t}</b><small>{counts[s.k] || 0} total</small></div>
               {!ready ? <div className="hz-sk" style={{ height: 120 }} /> : list.length === 0 ? (
-                <div className="ap-empty"><div>{s.k === "pending" ? "\u{1F389}" : "\u{1F4ED}"}</div>{s.k === "pending" ? "All caught up" : "Nothing here"}</div>
+                <div className="ap-empty"><EmptyArt size={60} />{s.k === "pending" ? "All caught up" : "Nothing here"}</div>
               ) : list.map((it, i) => (
                 <div key={it._id} className={"ap-card" + (s.k === "pending" && isNew(it.createdAt) ? " new" : "")} style={{ "--c": s.c, "--b": s.bg, "--i": i }} onClick={() => setSel(it._id)}>
                   <div className="ap-h">

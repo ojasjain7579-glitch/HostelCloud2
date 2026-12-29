@@ -1,4 +1,4 @@
-const path = require("path");
+﻿const path = require("path");
 const fs = require("fs");
 const mongoose = require("mongoose");
 const HostelRequest = require("../models/HostelRequest");
@@ -68,7 +68,7 @@ const apply = async (req, res) => {
     const rentMax = toInt(b.rentMax);
     const foundedYear = toInt(b.foundedYear);
 
-    if (!ownerName || !ownerEmail || !hostelName || !city || !address || !idNumber) return fail(400, "Please fill all required fields");
+    if (!ownerName || !ownerEmail || !hostelName || !city || !clean(b.state) || !address || !idNumber) return fail(400, "Please fill all required fields");
     if (!/^\S+@\S+\.\S+$/.test(ownerEmail)) return fail(400, "Please enter a valid email address");
     if (!/^\d{10}$/.test(ownerPhone)) return fail(400, "Mobile number must be exactly 10 digits");
     if (ownerAltPhone && !/^\d{10}$/.test(ownerAltPhone)) return fail(400, "Alternate mobile number must be exactly 10 digits");
@@ -281,3 +281,4 @@ const status = async (req, res) => {
 };
 
 module.exports = { apply, list, getOne, getFile, approve, reject, status };
+

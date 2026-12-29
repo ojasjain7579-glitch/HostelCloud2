@@ -1,9 +1,10 @@
-﻿import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useApi } from "./Premium";
 import { HzShell, Head, SearchBox, Seg } from "./Hz";
 import { MdAdd, MdClose, MdOpenInNew } from "react-icons/md";
+import EmptyArt from "./EmptyArt";
 
 const CSS = `
 .dk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
@@ -97,6 +98,11 @@ export function QueuePage(p) {
     } else setErr((r.data && r.data.message) || "Could not load");
   }, [api, path, key]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!p.refreshMs) return undefined;
+    const t = setInterval(() => { if (!document.hidden) load(); }, p.refreshMs);
+    return () => clearInterval(t);
+  }, [load, p.refreshMs]);
 
   const colOf = (k) => colors[k] || (statuses.find((s) => s[0] === k) || [])[2] || "#8A9A92";
   const labOf = (k) => labels[k] || (statuses.find((s) => s[0] === k) || [])[1] || String(k || "").replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -183,13 +189,13 @@ export function QueuePage(p) {
                 return (
                   <div className="dk-col" key={s[0]}>
                     <div className="dk-ch" style={{ "--c": s[2] }}><i /><b>{s[1]}</b><small>{col.length}</small></div>
-                    {col.length === 0 ? <div className="dk-em" style={{ padding: "26px 8px" }}><div style={{ fontSize: 30 }}>{emptyEm}</div>Nothing here</div> : col.map(renderCard)}
+                    {col.length === 0 ? <div className="dk-em" style={{ padding: "26px 8px" }}><EmptyArt size={64} />Nothing here</div> : col.map(renderCard)}
                   </div>
                 );
               })}
             </div>
           ) : shown.length === 0 ? (
-            <div className="dk-em"><div>{emptyEm}</div><p style={{ fontWeight: 800, fontSize: 18, marginTop: 6 }}>{emptyText}</p></div>
+            <div className="dk-em"><EmptyArt /><p style={{ fontWeight: 800, fontSize: 18, marginTop: 6 }}>{emptyText}</p></div>
           ) : (
             <div className="dk-g">{shown.map(renderCard)}</div>
           )}

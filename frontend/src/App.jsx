@@ -58,6 +58,7 @@ import HostelAdminApplications from './pages/hosteladmin/HostelAdminApplications
 import HostelAdminAnnouncements from './pages/hosteladmin/HostelAdminAnnouncements'
 import MyHostel from './pages/hosteladmin/MyHostel'
 import AddHostel from './pages/hosteladmin/AddHostel'
+import HostelAdminEnquiries from './pages/hosteladmin/HostelAdminEnquiries'
 import ManageRoomsAdmin from './pages/admin/ManageRooms'
 import Reports from './pages/admin/Reports'
 import ReportsHub from './pages/admin/ReportsHub'
@@ -79,6 +80,10 @@ import { WardenMoments, StudentMoments } from './components/ui/MomentsGallery'
 import WardenStudents from './pages/warden/WardenStudents'
 import RoomAllotmentPro from './pages/warden/RoomAllotmentPro'
 import BrowseRooms from './pages/student/BrowseRooms'
+import MyRoomPro from './pages/student/MyRoomPro'
+import StudentMessPro from './pages/student/StudentMessPro'
+import WardenMessPro from './pages/warden/WardenMessPro'
+import HostelPublicPro from './pages/HostelPublicPro'
 
 function App() {
   return (
@@ -88,11 +93,13 @@ function App() {
         <Routes>
           <Route path="/" element={<><HomePage /><OwnerCta /></>} />
           <Route path="/owners" element={<OwnersPage />} />
+          <Route path="/verify" element={<VerifyPage />} />
           <Route path="/verify/:id" element={<VerifyPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/hostel/:id" element={<HostelPage />} />
+          <Route path="/hostel/:id" element={<HostelPublicPro />} />
+          <Route path="/hostel-classic/:id" element={<HostelPage />} />
           <Route path="/list-your-hostel" element={<ApplyHostel />} />
           <Route path="/application-status" element={<ApplicationStatus />} />
           <Route path="/hosteladmin/wardens" element={<ProtectedRoute role="hosteladmin"><HostelAdminWardens /></ProtectedRoute>} />
@@ -104,13 +111,15 @@ function App() {
           <Route path="/hosteladmin/students" element={<ProtectedRoute role="hosteladmin"><HostelAdminStudents /></ProtectedRoute>} />
           <Route path="/hosteladmin/applications" element={<ProtectedRoute role="hosteladmin"><HostelAdminApplications /></ProtectedRoute>} />
           <Route path="/hosteladmin/announcements" element={<ProtectedRoute role="hosteladmin"><HostelAdminAnnouncements /></ProtectedRoute>} />
+          <Route path="/hosteladmin/enquiries" element={<ProtectedRoute role="hosteladmin"><HostelAdminEnquiries /></ProtectedRoute>} />
           <Route path="/hosteladmin/*" element={<Navigate to="/hosteladmin/dashboard" replace />} />
 
           <Route path="/student/dashboard" element={<ProtectedRoute role="student"><StudentDashboard /></ProtectedRoute>} />
           <Route path="/student/rooms" element={<ProtectedRoute role="student"><BrowseRooms /></ProtectedRoute>} />
           <Route path="/student/rooms-classic" element={<ProtectedRoute role="student"><RoomsPage /></ProtectedRoute>} />
           <Route path="/student/my-bookings" element={<ProtectedRoute role="student"><StudentBookings /></ProtectedRoute>} />
-          <Route path="/student/my-room" element={<ProtectedRoute role="student"><MyRoom /></ProtectedRoute>} />
+          <Route path="/student/my-room" element={<ProtectedRoute role="student"><MyRoomPro /></ProtectedRoute>} />
+          <Route path="/student/my-room-classic" element={<ProtectedRoute role="student"><MyRoom /></ProtectedRoute>} />
           <Route path="/student/rent-payment" element={<ProtectedRoute role="student"><RentPayment /></ProtectedRoute>} />
           <Route path="/student/complaint" element={<ProtectedRoute role="student"><StudentComplaints /></ProtectedRoute>} />
           <Route path="/student/notice-board" element={<ProtectedRoute role="student"><StudentNotices /></ProtectedRoute>} />
@@ -139,9 +148,10 @@ function App() {
           <Route path="/warden/moments" element={<ProtectedRoute role="warden"><WardenMoments /></ProtectedRoute>} />
           <Route path="/warden/moments-classic" element={<ProtectedRoute role="warden"><MomentsWarden /></ProtectedRoute>} />
 
-          <Route path="/student/mess" element={<ProtectedRoute role="student"><StudentMess /></ProtectedRoute>} />
+          <Route path="/student/mess" element={<ProtectedRoute role="student"><StudentMessPro /></ProtectedRoute>} />
+          <Route path="/student/mess-classic" element={<ProtectedRoute role="student"><StudentMess /></ProtectedRoute>} />
           <Route path="/student/leave" element={<ProtectedRoute role="student"><StudentLeave /></ProtectedRoute>} />
-          <Route path="/warden/mess" element={<ProtectedRoute role="warden"><WardenMess /></ProtectedRoute>} />
+          <Route path="/warden/mess" element={<ProtectedRoute role="warden"><WardenMessPro /></ProtectedRoute>} />
           <Route path="/warden/leave" element={<ProtectedRoute role="warden"><WardenLeave /></ProtectedRoute>} />
           <Route path="/warden/leave-classic" element={<ProtectedRoute role="warden"><LeaveDesk /></ProtectedRoute>} />
 
@@ -164,6 +174,7 @@ function App() {
 }
 
 export default App
+
 
 
 

@@ -1,7 +1,7 @@
 ﻿import { useState } from "react";
 import { MdClose, MdDelete, MdAddPhotoAlternate } from "react-icons/md";
 
-const API = "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const RoomPhotosModal = ({ room, token, onClose, onChanged }) => {
   const [images, setImages] = useState(room.images || []);

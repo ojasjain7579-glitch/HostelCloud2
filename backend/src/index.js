@@ -1,4 +1,4 @@
-/* env first */ require("dotenv").config();
+﻿/* env first */ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
@@ -57,6 +57,7 @@ app.use("/api/room-invites", roomInviteRoutes);
 app.use("/api/notices", noticeRoutes);
 app.use("/api/moments", momentRoutes);
 app.use("/api/hostels", hostelRoutes);
+app.use("/api/enquiries", require("./routes/enquiryRoutes"));
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin-data", require("./routes/adminDataRoutes"));
 app.use("/api/hostel-requests", require("./routes/hostelRequestRoutes"));
@@ -65,6 +66,8 @@ app.use("/api/apply-otp", require("./routes/applyOtpRoutes"));
 app.use("/api/verify", require("./routes/verifyRoutes"));
 app.use("/api/warden-data", require("./routes/wardenDataRoutes"));
 app.use("/api/platform", require("./routes/platformPlusRoutes"));
+app.use("/api/mess-menu", require("./routes/messMenuRoutes"));
+app.use("/api/showcase", require("./routes/publicPlusRoutes"));
 app.use("/api/hostel-admin/data", require("./routes/hostelAdminDataRoutes"));
 app.use("/api/hostel-admin", require("./routes/hostelAdminRoutes"));
 app.use("/uploads/hostels", express.static(require("path").join(__dirname, "..", "uploads", "hostels")));
@@ -81,3 +84,6 @@ app.listen(PORT, () => {
 
 
 
+
+
+require("./services/cloudSync");

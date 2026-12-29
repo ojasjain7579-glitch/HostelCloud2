@@ -28,7 +28,7 @@ function NoticeBoardWarden() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("http://localhost:5000/api/notices", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/notices`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -45,7 +45,7 @@ function NoticeBoardWarden() {
     setPosting(true);
     setError("");
     try {
-      const res = await fetch("http://localhost:5000/api/notices", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/notices`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(form),
@@ -65,7 +65,7 @@ function NoticeBoardWarden() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await fetch(`http://localhost:5000/api/notices/${deleteTarget._id}`, {
+      await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/notices/${deleteTarget._id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });

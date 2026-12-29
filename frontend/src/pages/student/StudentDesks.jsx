@@ -1,4 +1,4 @@
-﻿import { QueuePage } from "../../components/ui/Desk";
+import { QueuePage } from "../../components/ui/Desk";
 import { inr, fmtD, ago } from "../../components/ui/Hz";
 
 const RT = { single: "Single", double: "Double", triple: "Triple", four: "4 sharing" };
@@ -80,11 +80,44 @@ export function StudentNotices() {
 
 /* ---------- Leave ---------- */
 const ST_L = [["pending", "Waiting", "#F5B400"], ["approved", "Approved", "#1FCB8D"], ["out", "Out now", "#3B9BFF"], ["completed", "Returned", "#8A9A92"], ["rejected", "Declined", "#FF6B3D"], ["cancelled", "Cancelled", "#8A9A92"]];
-const mapL = (x) => ({
-  id: x._id, status: x.status, title: fmtD(x.fromDate) + " to " + fmtD(x.toDate), em: "\u{1F558}", sub: x.destination ? "Going to " + x.destination : "Leave request",
-  body: x.reason, lines: [x.passCode && "Gate pass code: " + x.passCode, x.lateDays ? "Late by " + x.lateDays + " day(s)" : ""], note: x.wardenNote, noteLabel: "Warden", when: ago(x.createdAt),
-});
-const actL = (x) => x.status === "pending" ? [{ label: "Cancel request", tone: "no", confirm: "Cancel this leave request?", done: "Request cancelled", run: (api, n, r) => api("/api/leave/" + r._id + "/cancel", "PUT") }] : [];
+const normL = (s) => {
+  const t = String(s || "pending").toLowerCase();
+  return /approv/.test(t) ? "approved" : /reject|declin/.test(t) ? "rejected" : /cancel/.test(t) ? "cancelled" : /^out|exit/.test(t) ? "out" : /complet|return/.test(t) ? "completed" : "pending";
+};
+const isLeave = (o) => o && typeof o === "object" && !Array.isArray(o) && (o.fromDate || o.toDate) && (o._id || o.id);
+// The server may send a list, {items}, {leaves}, or leaves grouped by status. This finds every leave in any of them.
+const collectLeaves = (d) => {
+  const seen = {};
+  const out = [];
+  const walk = (v, depth) => {
+    if (!v || depth > 4) return;
+    if (Array.isArray(v)) { v.forEach((x) => walk(x, depth + 1)); return; }
+    if (typeof v !== "object") return;
+    if (isLeave(v)) { const k = String(v._id || v.id); if (!seen[k]) { seen[k] = 1; out.push(v); } return; }
+    Object.keys(v).forEach((k) => walk(v[k], depth + 1));
+  };
+  walk(d, 0);
+  if (!out.length && d && typeof d === "object" && Object.keys(d).length) console.warn("Leave response had no leave items. Keys:", Object.keys(d));
+  return out.sort((a, b) => new Date(b.createdAt || b.fromDate) - new Date(a.createdAt || a.fromDate));
+};
+const mapL = (x) => {
+  const st = normL(x.status);
+  const pass = x.passCode || x.gatePass || "";
+  const live = st === "approved" || st === "out";
+  return {
+    id: x._id || x.id, status: st, title: fmtD(x.fromDate) + " to " + fmtD(x.toDate), em: "\u{1F558}",
+    sub: x.destination ? "Going to " + x.destination : "Leave request", body: x.reason,
+    lines: [
+      st === "approved" && x.approvedAt ? "Approved on " + fmtD(x.approvedAt) : "",
+      st === "out" && x.exitAt ? "Left on " + fmtD(x.exitAt) : "",
+      st === "completed" && x.returnAt ? "Returned on " + fmtD(x.returnAt) : "",
+      x.lateDays ? "Late by " + x.lateDays + " day(s)" : "",
+    ],
+    tags: live && pass ? ["GATE PASS " + pass, "Show this code at the gate"] : [],
+    note: x.wardenNote, noteLabel: "Warden", when: ago(x.createdAt || x.fromDate),
+  };
+};
+const actL = (x) => (normL(x.status) === "pending" ? [{ label: "Cancel request", tone: "no", confirm: "Cancel this leave request?", done: "Request cancelled", run: (api, n, r) => api("/api/leave/" + r._id + "/cancel", "PUT") }] : []);
 const createL = {
   label: "Ask for leave", title: "New leave request", done: "Leave request sent",
   fields: [
@@ -97,5 +130,5 @@ const createL = {
   submit: (api, v) => api("/api/leave", "POST", v),
 };
 export function StudentLeave() {
-  return <QueuePage kicker="Student" em={"\u{1F558}"} title="Leave" sub="Ask for leave and get your gate pass. Fines are in the classic view." path="/api/leave/my" statuses={ST_L} defaultStatus="all" classic="/student/leave-classic" map={mapL} actions={actL} create={createL} emptyText="No leave requests yet" />;
+  return <QueuePage kicker="Student" em={"\u{1F558}"} title="Leave" sub="Ask for leave. When your warden approves it, your gate pass shows up here." path="/api/leave/my" unwrap={collectLeaves} refreshMs={15000} statuses={ST_L} defaultStatus="all" classic="/student/leave-classic" map={mapL} actions={actL} create={createL} emptyText="No leave requests yet" />;
 }

@@ -3,18 +3,42 @@ import { Link, useParams } from "react-router-dom";
 import {
   MdArrowBack, MdArrowForward, MdLocationOn, MdPhone, MdEmail, MdBed, MdApartment, MdLayers, MdWifi, MdRestaurant,
   MdLocalLaundryService, MdVideocam, MdWater, MdBolt, MdFitnessCenter, MdMenuBook, MdLocalParking, MdAcUnit,
-  MdCleaningServices, MdCheckCircle, MdClose, MdChevronLeft, MdChevronRight, MdMap, MdStar, MdWbSunny, MdCelebration,
+  MdCleaningServices, MdCheckCircle, MdClose, MdChevronLeft, MdChevronRight, MdMap, MdStar, MdWbSunny, MdCelebration, MdVerified,
 } from "react-icons/md";
 import { imgUrl, TYPE_META } from "../components/landing/HostelsSection";
 import { Food, FoodCss, MEAL_KIND, menuDays } from "../components/hc/FoodArt";
 import MessBoard from "../components/hc/MessBoard";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-const INK = "#0F1F1C";
 const HEAD = { fontFamily: "'Sora','Plus Jakarta Sans',sans-serif", letterSpacing: "-0.03em" };
-const sticker = (o = 5, c = INK) => ({ border: "3px solid " + INK, boxShadow: o + "px " + o + "px 0 " + c });
 const money = (n) => "\u20B9" + Number(n || 0).toLocaleString("en-IN");
 const ROOM_TYPES = [["all", "All"], ["single", "Single"], ["double", "Double"], ["triple", "Triple"], ["four", "4-sharing"]];
+const GRAD = "linear-gradient(135deg,#8B5CF6,#10B981)";
+const ICON_BG = ["rgba(139,92,246,.22)", "rgba(52,211,153,.20)", "rgba(251,191,36,.20)", "rgba(96,165,250,.20)"];
+const ICON_FG = ["#C4B5FD", "#6EE7B7", "#FCD34D", "#93C5FD"];
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+html{scroll-behavior:smooth}
+.hp-root{background:radial-gradient(55% 35% at 10% 0%,rgba(139,92,246,.28),transparent 62%),radial-gradient(45% 30% at 95% 40%,rgba(52,211,153,.12),transparent 60%),radial-gradient(40% 25% at 5% 85%,rgba(52,211,153,.10),transparent 60%),#15131F;color:#fff}
+.hp-glass{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.hp-card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.10)}
+.hp-lift{transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+.hp-lift:hover{transform:translateY(-5px);border-color:rgba(52,211,153,.5);box-shadow:0 26px 56px -26px rgba(52,211,153,.35)}
+.hp-photo{transition:transform .7s}.hp-lift:hover .hp-photo{transform:scale(1.07)}
+.hp-chip{padding:8px 16px;border-radius:999px;font-size:13px;font-weight:700;color:rgba(255,255,255,.75);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);transition:all .2s;cursor:pointer}
+.hp-chip:hover{color:#fff;border-color:rgba(52,211,153,.6)}
+.hp-chip.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,#8B5CF6,#10B981);box-shadow:0 8px 24px -8px rgba(16,185,129,.6)}
+.hp-btn{display:inline-flex;align-items:center;gap:8px;padding:13px 26px;border-radius:999px;font-weight:800;color:#fff;background:linear-gradient(135deg,#8B5CF6,#10B981);box-shadow:0 14px 34px -12px rgba(16,185,129,.55);transition:transform .2s,box-shadow .2s}
+.hp-btn:hover{transform:translateY(-2px);box-shadow:0 20px 40px -12px rgba(16,185,129,.7)}
+.hp-btn2{display:inline-flex;align-items:center;gap:8px;padding:13px 26px;border-radius:999px;font-weight:800;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);transition:background .2s}
+.hp-btn2:hover{background:rgba(255,255,255,.16)}
+@keyframes hpKen{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes hpUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.hp-ken{animation:hpKen 16s ease-in-out infinite alternate}
+.hp-up{animation:hpUp .8s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion: reduce){.hp-ken,.hp-up{animation:none}.hp-lift,.hp-photo{transition:none}}
+`;
 
 const featureIcon = (t) => {
   const s = String(t).toLowerCase();
@@ -46,10 +70,10 @@ function Reveal({ children, delay = 0, className = "" }) {
 
 function Head({ hand, title, sub }) {
   return (
-    <div className="mb-6">
-      <span className="inline-block text-[11px] font-extrabold tracking-[0.18em] uppercase px-3 py-1 rounded-full bg-white" style={{ border: "2px solid " + INK }}>{hand}</span>
+    <div className="mb-7">
+      <span className="hp-glass inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase px-3.5 py-1 rounded-full text-[#A7F3D0]"><i className="w-1.5 h-1.5 rounded-full bg-[#34D399] inline-block" />{hand}</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-extrabold" style={HEAD}>{title}</h2>
-      {sub && <p className="mt-2 text-[#0F1F1C]/65 max-w-2xl">{sub}</p>}
+      {sub && <p className="mt-2 text-white/60 max-w-2xl">{sub}</p>}
     </div>
   );
 }
@@ -77,8 +101,8 @@ export default function HostelPage() {
     return () => window.removeEventListener("keydown", k);
   }, [box]);
 
-  if (loading) return <div className="min-h-screen bg-[#F5F7F2] flex items-center justify-center text-[#0F1F1C]/60">Loading...</div>;
-  if (error || !data) return (<div className="min-h-screen bg-[#F5F7F2] flex flex-col items-center justify-center gap-4"><p className="text-[#FF6A3D] font-bold">{error || "Hostel not found"}</p><Link to="/" className="btn-primary">Back to home</Link></div>);
+  if (loading) return <div className="hp-root min-h-screen flex items-center justify-center text-white/60"><style>{CSS}</style>Loading...</div>;
+  if (error || !data) return (<div className="hp-root min-h-screen flex flex-col items-center justify-center gap-4"><style>{CSS}</style><p className="text-[#FDA4AF] font-bold">{error || "Hostel not found"}</p><Link to="/" className="hp-btn">Back to home</Link></div>);
 
   const { hostel, summary, rooms } = data;
   const moments = data.moments || [];
@@ -88,7 +112,7 @@ export default function HostelPage() {
   const images = hostel.images || [];
   const gallery = images.map((p) => ({ src: imgUrl(p), cap: hostel.name }));
   const features = hostel.features || [], rules = hostel.rules || [], activities = hostel.activities || [];
-  const place = [hostel.address, hostel.city].filter(Boolean).join(", ");
+  const place = [hostel.address, hostel.city, hostel.state].filter(Boolean).join(", ");
   const hasMap = /^https?:\/\//i.test(hostel.mapLink || "");
   const reg = "/register?hostel=" + hostel._id, log = "/login?hostel=" + hostel._id;
   const days = mess ? menuDays(mess.menu) : [];
@@ -96,61 +120,52 @@ export default function HostelPage() {
   const tone = ["#FFF3CC", "#DDF7EC", "#FFE5DC", "#E0F0FF"];
 
   return (
-    <div className="min-h-screen bg-[#F5F7F2] text-[#0F1F1C]" style={{ fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        html{scroll-behavior:smooth}
-        @keyframes hpKen{from{transform:scale(1)}to{transform:scale(1.08)}}
-        @keyframes hpUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
-        .hp-ken{animation:hpKen 16s ease-in-out infinite alternate}
-        .hp-up{animation:hpUp .8s cubic-bezier(.2,.8,.2,1) both}
-        .hp-lift{transition:transform .22s,box-shadow .22s}.hp-lift:hover{transform:translate(-3px,-4px)}
-        .hp-photo{transition:transform .6s}.hp-lift:hover .hp-photo{transform:scale(1.07)}
-        @media (prefers-reduced-motion: reduce){.hp-ken,.hp-up{animation:none}.hp-lift,.hp-photo{transition:none}}
-      `}</style>
+    <div className="hp-root min-h-screen" style={{ fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif" }}>
+      <style>{CSS}</style>
       <FoodCss />
 
-      <header className="bg-[#0F1F1C] text-white sticky top-0 z-40">
+      <header className="sticky top-0 z-40" style={{ background: "rgba(21,19,31,.78)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid rgba(255,255,255,.08)" }}>
         <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2 font-extrabold" style={HEAD}><MdArrowBack /> HostelCloud</Link>
-          <nav className="hidden lg:flex items-center gap-1 text-sm font-bold">{nav.map(([k, l]) => <a key={k} href={"#" + k} className="px-3 py-1.5 rounded-full hover:bg-white/10">{l}</a>)}</nav>
-          <div className="flex gap-2"><Link to={log} className="px-4 py-2 rounded-full font-bold text-sm border-2 border-white/30 hover:bg-white/10">Log in</Link><Link to={reg} className="px-4 py-2 rounded-full font-extrabold text-sm bg-[#7DF9C1] text-[#0F1F1C]">Sign up</Link></div>
+          <nav className="hidden lg:flex items-center gap-1 text-sm font-bold text-white/70">{nav.map(([k, l]) => <a key={k} href={"#" + k} className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white">{l}</a>)}</nav>
+          <div className="flex gap-2"><Link to={log} className="px-4 py-2 rounded-full font-bold text-sm border border-white/25 hover:bg-white/10">Log in</Link><Link to={reg} className="px-4 py-2 rounded-full font-extrabold text-sm text-white" style={{ background: GRAD }}>Sign up</Link></div>
         </div>
       </header>
 
-      <section className="relative bg-[#16302B] overflow-hidden">
+      <section className="relative overflow-hidden" style={{ background: "#1B1730" }}>
         <div className="absolute inset-0">
-          {images[0] ? <img src={imgUrl(images[0])} alt={hostel.name} className="hp-ken w-full h-full object-cover" decoding="async" fetchpriority="high" /> : <div className="w-full h-full flex items-center justify-center"><MdApartment className="text-[#7DF9C1]/20" size={240} /></div>}
-          <div className="absolute inset-0" style={{ background: "linear-gradient(180deg,rgba(15,31,28,.1) 0%,rgba(15,31,28,.3) 45%,rgba(15,31,28,.85) 100%)" }} />
+          {images[0] ? <img src={imgUrl(images[0])} alt={hostel.name} className="hp-ken w-full h-full object-cover" decoding="async" fetchpriority="high" /> : <div className="w-full h-full flex items-center justify-center"><MdApartment className="text-[#A78BFA]/20" size={240} /></div>}
+          <div className="absolute inset-0" style={{ background: "linear-gradient(180deg,rgba(21,19,31,.25) 0%,rgba(21,19,31,.55) 50%,#15131F 100%)" }} />
         </div>
-        <div className="relative max-w-6xl mx-auto px-5 pt-24 pb-24 md:pt-36 md:pb-28 text-white">
+        <div className="relative max-w-6xl mx-auto px-5 pt-24 pb-28 md:pt-36 md:pb-32">
           <div className="hp-up flex flex-wrap gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-extrabold text-[#0F1F1C]" style={{ background: t.bg, border: "2px solid " + INK }}>{t.label} hostel</span>
-            {hostel.city && <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/15 flex items-center gap-1"><MdLocationOn />{hostel.city}</span>}
-            {mess && <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-[#FFC93C] text-[#0F1F1C] flex items-center gap-1" style={{ border: "2px solid " + INK }}><MdRestaurant /> Mess available</span>}
+            <span className="hp-glass px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5"><i className="w-2 h-2 rounded-full inline-block" style={{ background: t.bg }} />{t.label} hostel</span>
+            <span className="px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1" style={{ background: "rgba(52,211,153,.15)", color: "#6EE7B7", border: "1px solid rgba(52,211,153,.35)" }}><MdVerified size={14} />Verified</span>
+            {hostel.city && <span className="hp-glass px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1"><MdLocationOn />{hostel.city}</span>}
+            {mess && <span className="px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1" style={{ background: "rgba(251,191,36,.15)", color: "#FCD34D", border: "1px solid rgba(251,191,36,.35)" }}><MdRestaurant /> Mess available</span>}
           </div>
-          <h1 className="hp-up mt-4 text-4xl md:text-7xl font-extrabold leading-[1.02]" style={{ ...HEAD, animationDelay: ".1s" }}>{hostel.name}</h1>
-          {hostel.tagline && <p className="hp-up mt-3 text-xl md:text-2xl font-semibold text-[#7DF9C1]" style={{ animationDelay: ".2s" }}>{hostel.tagline}</p>}
-          {place && <p className="hp-up mt-3 flex items-center gap-1.5 text-white/85" style={{ animationDelay: ".25s" }}><MdLocationOn className="text-[#FFC93C]" /> {place}</p>}
+          <h1 className="hp-up mt-5 text-4xl md:text-7xl font-extrabold leading-[1.02]" style={{ ...HEAD, animationDelay: ".1s" }}>{hostel.name}</h1>
+          {hostel.tagline && <p className="hp-up mt-3 text-xl md:text-2xl font-semibold" style={{ animationDelay: ".2s", background: "linear-gradient(90deg,#C4B5FD,#6EE7B7)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{hostel.tagline}</p>}
+          {place && <p className="hp-up mt-3 flex items-center gap-1.5 text-white/80" style={{ animationDelay: ".25s" }}><MdLocationOn className="text-[#6EE7B7]" /> {place}</p>}
           <div className="hp-up mt-8 flex flex-wrap gap-3" style={{ animationDelay: ".3s" }}>
-            <Link to={reg} className="px-7 py-3.5 rounded-full font-extrabold bg-[#FFC93C] text-[#0F1F1C] flex items-center gap-2" style={sticker(4, "#7DF9C1")}>Sign up for this hostel <MdArrowForward /></Link>
-            <a href="#rooms" className="px-7 py-3.5 rounded-full font-extrabold bg-white text-[#0F1F1C]" style={sticker(4)}>See rooms</a>
+            <Link to={reg} className="hp-btn">Sign up for this hostel <MdArrowForward /></Link>
+            <a href="#rooms" className="hp-btn2">See rooms</a>
           </div>
         </div>
       </section>
 
       <main className="max-w-6xl mx-auto px-5 pb-20">
-        <div className="-mt-10 relative z-10 bg-white rounded-3xl p-5 grid grid-cols-2 md:grid-cols-4 gap-4" style={sticker(6)}>
-          {[["Rooms", summary.totalRooms, "#DDF7EC"], ["Free beds", summary.freeBeds, "#FFF3CC"], ["Rent from", money(summary.minRent), "#FFE5DC"], ["Rent up to", money(summary.maxRent), "#E0F0FF"]].map(([l, v, bg]) => (
-            <div key={l} className="rounded-2xl p-4 text-center" style={{ background: bg, border: "2px solid " + INK }}><div className="text-2xl font-extrabold" style={HEAD}>{v}</div><div className="text-xs font-bold text-[#0F1F1C]/60">{l}</div></div>
+        <div className="hp-glass -mt-12 relative z-10 rounded-3xl p-4 grid grid-cols-2 md:grid-cols-4 gap-3" style={{ boxShadow: "0 30px 80px -30px rgba(139,92,246,.45)" }}>
+          {[["Rooms", summary.totalRooms, 0], ["Free beds", summary.freeBeds, 1], ["Rent from", money(summary.minRent), 2], ["Rent up to", money(summary.maxRent), 3]].map(([l, v, k]) => (
+            <div key={l} className="rounded-2xl p-4 text-center" style={{ background: ICON_BG[k], border: "1px solid rgba(255,255,255,.08)" }}><div className="text-2xl font-extrabold" style={{ ...HEAD, color: ICON_FG[k] }}>{v}</div><div className="text-xs font-bold text-white/55 mt-0.5">{l}</div></div>
           ))}
         </div>
 
         {(hostel.about || hostel.description) && (
           <section id="about" className="mt-16 scroll-mt-20"><Reveal>
             <Head hand="About" title={"About " + hostel.name} />
-            <p className="text-[#0F1F1C]/75 text-lg leading-relaxed max-w-3xl whitespace-pre-line">{hostel.about || hostel.description}</p>
-            {hostel.about && hostel.description && <p className="mt-3 text-[#0F1F1C]/60 max-w-3xl">{hostel.description}</p>}
+            <p className="text-white/75 text-lg leading-relaxed max-w-3xl whitespace-pre-line">{hostel.about || hostel.description}</p>
+            {hostel.about && hostel.description && <p className="mt-3 text-white/55 max-w-3xl">{hostel.description}</p>}
           </Reveal></section>
         )}
 
@@ -159,7 +174,7 @@ export default function HostelPage() {
             <Head hand="Gallery" title="Take a look inside" />
             <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[140px] md:auto-rows-[190px] gap-3">
               {gallery.map((g, i) => (
-                <button key={g.src} onClick={() => setBox({ items: gallery, i })} className={"hp-lift relative overflow-hidden rounded-2xl bg-[#16302B] " + (i === 0 && gallery.length > 2 ? "col-span-2 row-span-2" : "")} style={sticker(4)}>
+                <button key={g.src} onClick={() => setBox({ items: gallery, i })} className={"hp-lift hp-card relative overflow-hidden rounded-2xl " + (i === 0 && gallery.length > 2 ? "col-span-2 row-span-2" : "")}>
                   <img src={g.src} alt={"Photo " + (i + 1)} loading="lazy" className="hp-photo w-full h-full object-cover" />
                 </button>
               ))}
@@ -172,8 +187,8 @@ export default function HostelPage() {
             <Head hand="Features" title="Everything you need" />
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {features.map((f, i) => (
-                <div key={f} className="hp-lift bg-white rounded-2xl p-4 flex items-center gap-3" style={sticker(3)}>
-                  <span className="w-11 h-11 rounded-full flex items-center justify-center text-xl flex-shrink-0" style={{ background: ["#7DF9C1", "#FFC93C", "#FF9A7A", "#9AD7FF"][i % 4], border: "2px solid " + INK }}>{featureIcon(f)}</span>
+                <div key={f} className="hp-lift hp-card rounded-2xl p-4 flex items-center gap-3">
+                  <span className="w-11 h-11 rounded-full flex items-center justify-center text-xl flex-shrink-0" style={{ background: ICON_BG[i % 4], color: ICON_FG[i % 4] }}>{featureIcon(f)}</span>
                   <span className="font-bold text-sm">{f}</span>
                 </div>
               ))}
@@ -183,7 +198,7 @@ export default function HostelPage() {
 
         {mess && (
           <section id="mess" className="mt-16 scroll-mt-20"><Reveal>
-            <div className="relative overflow-hidden rounded-3xl p-6 md:p-10 text-white" style={{ background: "linear-gradient(135deg,#0F1F1C 0%,#2A1F10 60%,#4A3014 100%)", border: "3px solid " + INK, boxShadow: "7px 7px 0 #FFC93C" }}>
+            <div className="relative overflow-hidden rounded-3xl p-6 md:p-10 text-white" style={{ background: "linear-gradient(135deg,#1B1730 0%,#2A1F10 60%,#4A3014 100%)", border: "1px solid rgba(251,191,36,.35)", boxShadow: "0 30px 80px -34px rgba(251,191,36,.45)" }}>
               <Food kind="bowl" size={110} className="fd-float hidden md:block" style={{ position: "absolute", right: "4%", top: 20, "--r": "-8deg" }} />
               <Food kind="pizza" size={84} className="fd-wob hidden md:block" style={{ position: "absolute", right: "22%", top: 12, "--r": "-12deg" }} />
               <Food kind="chai" size={72} className="fd-float hidden md:block" style={{ position: "absolute", right: "13%", bottom: 18, "--r": "6deg", animationDelay: "-2s" }} />
@@ -192,14 +207,14 @@ export default function HostelPage() {
                 <h2 className="mt-3 text-3xl md:text-5xl font-extrabold" style={HEAD}>{mess.name || "Home-style food, every day"}</h2>
                 <p className="mt-3 text-[#D8CDB8] text-lg">{mess.description || "Fresh, hygienic meals cooked daily. Optional: you pay only if you join, and the fee is added to your rent bill."}</p>
                 <div className="mt-5 flex flex-wrap gap-3">{(mess.meals || []).map((m, i) => (
-                  <div key={m} className="flex items-center gap-2 pl-2 pr-4 py-2 rounded-2xl text-[#0F1F1C]" style={{ background: tone[i % 4], border: "2px solid " + INK, transform: "rotate(" + (i % 2 ? 1.5 : -1.5) + "deg)" }}><Food kind={MEAL_KIND[m] || "bowl"} size={34} /><span className="font-extrabold text-sm">{m}</span></div>
+                  <div key={m} className="flex items-center gap-2 pl-2 pr-4 py-2 rounded-2xl text-[#0F1F1C]" style={{ background: tone[i % 4], transform: "rotate(" + (i % 2 ? 1.5 : -1.5) + "deg)" }}><Food kind={MEAL_KIND[m] || "bowl"} size={34} /><span className="font-extrabold text-sm">{m}</span></div>
                 ))}</div>
-                <div className="mt-6 inline-block rounded-2xl px-6 py-3 text-[#0F1F1C] bg-[#FFC93C]" style={{ border: "3px solid #fff", boxShadow: "4px 4px 0 #7DF9C1" }}><span className="text-sm font-bold">Monthly mess fee </span><span className="text-3xl font-extrabold align-middle" style={HEAD}>{money(mess.monthlyFee)}</span></div>
+                <div className="mt-6 inline-block rounded-2xl px-6 py-3 text-[#0F1F1C] bg-[#FFC93C]"><span className="text-sm font-bold">Monthly mess fee </span><span className="text-3xl font-extrabold align-middle" style={HEAD}>{money(mess.monthlyFee)}</span></div>
               </div>
               <MessBoard mess={mess} dark />
               <div className="relative mt-6 grid sm:grid-cols-2 gap-4">
-                {mess.weekendSpecial && <div className="rounded-3xl p-5 text-[#0F1F1C] bg-[#FFC93C]" style={{ border: "3px solid #fff" }}><p className="font-extrabold flex items-center gap-1.5" style={HEAD}><MdWbSunny /> Weekend special</p><p className="text-sm font-semibold whitespace-pre-line mt-1">{mess.weekendSpecial}</p></div>}
-                {mess.festivalSpecial && <div className="rounded-3xl p-5 text-[#0F1F1C] bg-[#FF9A7A]" style={{ border: "3px solid #fff" }}><p className="font-extrabold flex items-center gap-1.5" style={HEAD}><MdCelebration /> Festival special</p><p className="text-sm font-semibold whitespace-pre-line mt-1">{mess.festivalSpecial}</p></div>}
+                {mess.weekendSpecial && <div className="rounded-3xl p-5 text-[#0F1F1C] bg-[#FFC93C]"><p className="font-extrabold flex items-center gap-1.5" style={HEAD}><MdWbSunny /> Weekend special</p><p className="text-sm font-semibold whitespace-pre-line mt-1">{mess.weekendSpecial}</p></div>}
+                {mess.festivalSpecial && <div className="rounded-3xl p-5 text-[#0F1F1C] bg-[#FF9A7A]"><p className="font-extrabold flex items-center gap-1.5" style={HEAD}><MdCelebration /> Festival special</p><p className="text-sm font-semibold whitespace-pre-line mt-1">{mess.festivalSpecial}</p></div>}
               </div>
             </div>
           </Reveal></section>
@@ -207,23 +222,24 @@ export default function HostelPage() {
 
         <section id="rooms" className="mt-16 scroll-mt-20"><Reveal>
           <Head hand="Rooms" title="Rooms and availability" sub="Pick the room that suits you, then sign up to send a request." />
-          <div className="flex flex-wrap gap-2">{ROOM_TYPES.map(([k, l]) => <button key={k} onClick={() => setFilter(k)} className={"px-4 py-2 rounded-full text-sm font-extrabold " + (filter === k ? "bg-[#0F1F1C] text-[#7DF9C1]" : "bg-white text-[#0F1F1C]")} style={{ border: "2px solid " + INK }}>{l}</button>)}</div>
-          {shown.length === 0 && <p className="mt-8 text-[#0F1F1C]/60">No rooms of this type.</p>}
+          <div className="flex flex-wrap gap-2">{ROOM_TYPES.map(([k, l]) => <button key={k} onClick={() => setFilter(k)} className={"hp-chip" + (filter === k ? " on" : "")}>{l}</button>)}</div>
+          {shown.length === 0 && <p className="mt-8 text-white/55">No rooms of this type.</p>}
           <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {shown.map((r) => {
               const free = Math.max(0, r.capacity - r.occupied);
               const rimgs = (r.images || []).map((p) => ({ src: imgUrl(p), cap: "Room " + r.roomNumber }));
               return (
-                <div key={r._id} className="hp-lift bg-white rounded-3xl overflow-hidden" style={sticker(4)}>
-                  <div className="relative h-44 bg-[#16302B] flex items-center justify-center overflow-hidden">
-                    {rimgs[0] ? <img src={rimgs[0].src} alt={"Room " + r.roomNumber} loading="lazy" onClick={() => setBox({ items: rimgs, i: 0 })} className="hp-photo w-full h-full object-cover cursor-pointer" /> : <MdApartment className="text-[#7DF9C1]/70" size={44} />}
-                    <span className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-extrabold" style={{ background: free ? "#7DF9C1" : "#FF9A7A", border: "2px solid " + INK }}>{free ? free + " free" : "Full"}</span>
-                    <span className="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl font-extrabold bg-[#FFC93C]" style={{ border: "2px solid " + INK, transform: "rotate(-3deg)", ...HEAD }}>{money(r.rent)}<span className="text-xs opacity-60">/mo</span></span>
+                <div key={r._id} className="hp-lift hp-card rounded-3xl overflow-hidden">
+                  <div className="relative h-44 flex items-center justify-center overflow-hidden" style={{ background: "#221C3A" }}>
+                    {rimgs[0] ? <img src={rimgs[0].src} alt={"Room " + r.roomNumber} loading="lazy" onClick={() => setBox({ items: rimgs, i: 0 })} className="hp-photo w-full h-full object-cover cursor-pointer" /> : <MdApartment className="text-[#A78BFA]/50" size={44} />}
+                    <div className="absolute inset-x-0 bottom-0 h-20 pointer-events-none" style={{ background: "linear-gradient(0deg,rgba(21,19,31,.85),transparent)" }} />
+                    <span className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold" style={free ? { background: "rgba(52,211,153,.18)", color: "#6EE7B7", border: "1px solid rgba(52,211,153,.4)" } : { background: "rgba(251,113,133,.18)", color: "#FDA4AF", border: "1px solid rgba(251,113,133,.4)" }}>{free ? free + " free" : "Full"}</span>
+                    <span className="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl font-extrabold text-white" style={{ background: GRAD, ...HEAD }}>{money(r.rent)}<span className="text-xs opacity-75">/mo</span></span>
                   </div>
                   <div className="p-4">
-                    <div className="flex items-center justify-between"><div className="text-xl font-extrabold" style={HEAD}>Room {r.roomNumber}</div><div className="text-xs font-bold text-[#0F1F1C]/60 flex items-center gap-1 capitalize"><MdLayers /> Floor {r.floor} | {r.type}</div></div>
-                    <div className="mt-3 flex gap-1.5">{Array.from({ length: Math.min(r.capacity, 8) }).map((_, i) => <span key={i} className="w-7 h-7 rounded-lg flex items-center justify-center text-base" style={{ background: i < r.occupied ? INK : "#7DF9C1", color: i < r.occupied ? "#7DF9C1" : INK, border: "2px solid " + INK }}><MdBed /></span>)}</div>
-                    {r.facilities && r.facilities.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{r.facilities.slice(0, 4).map((f) => <span key={f} className="px-2 py-0.5 rounded-full bg-[#F5F7F2] text-xs font-bold text-[#0F1F1C]/70">{f}</span>)}{r.facilities.length > 4 && <span className="px-2 py-0.5 rounded-full bg-[#FFC93C] text-xs font-extrabold">+{r.facilities.length - 4}</span>}</div>}
+                    <div className="flex items-center justify-between"><div className="text-xl font-extrabold" style={HEAD}>Room {r.roomNumber}</div><div className="text-xs font-bold text-white/55 flex items-center gap-1 capitalize"><MdLayers /> Floor {r.floor} | {r.type}</div></div>
+                    <div className="mt-3 flex gap-1.5">{Array.from({ length: Math.min(r.capacity, 8) }).map((_, i) => <span key={i} className="w-7 h-7 rounded-lg flex items-center justify-center text-base" style={i < r.occupied ? { background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.4)" } : { background: "rgba(52,211,153,.18)", color: "#6EE7B7", border: "1px solid rgba(52,211,153,.4)" }}><MdBed /></span>)}</div>
+                    {r.facilities && r.facilities.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{r.facilities.slice(0, 4).map((f) => <span key={f} className="px-2 py-0.5 rounded-full text-xs font-bold text-white/70" style={{ background: "rgba(255,255,255,.07)" }}>{f}</span>)}{r.facilities.length > 4 && <span className="px-2 py-0.5 rounded-full text-xs font-extrabold" style={{ background: "rgba(139,92,246,.25)", color: "#DDD6FE" }}>+{r.facilities.length - 4}</span>}</div>}
                   </div>
                 </div>
               );
@@ -233,8 +249,8 @@ export default function HostelPage() {
 
         {(rules.length > 0 || activities.length > 0) && (
           <section id="rules" className="mt-16 scroll-mt-20 grid md:grid-cols-2 gap-8">
-            {rules.length > 0 && <Reveal><Head hand="House rules" title="Good to know" /><ol className="bg-white rounded-3xl p-5 space-y-3" style={sticker(5)}>{rules.map((r, i) => <li key={i} className="flex gap-3 items-start"><span className="w-7 h-7 rounded-full bg-[#FF6A3D] text-white text-sm font-extrabold flex items-center justify-center flex-shrink-0">{i + 1}</span><span className="text-sm text-[#0F1F1C]/80 pt-0.5">{r}</span></li>)}</ol></Reveal>}
-            {activities.length > 0 && <Reveal delay={100}><Head hand="Activities" title="Never a dull week" /><div className="grid gap-3">{activities.map((a, i) => <div key={i} className="hp-lift rounded-2xl p-4 flex items-center gap-3 font-bold" style={{ background: i % 2 ? "#7DF9C1" : "#FFC93C", ...sticker(3) }}><MdStar className="text-xl flex-shrink-0" /> {a}</div>)}</div></Reveal>}
+            {rules.length > 0 && <Reveal><Head hand="House rules" title="Good to know" /><ol className="hp-card rounded-3xl p-5 space-y-3">{rules.map((r, i) => <li key={i} className="flex gap-3 items-start"><span className="w-7 h-7 rounded-full text-white text-sm font-extrabold flex items-center justify-center flex-shrink-0" style={{ background: GRAD }}>{i + 1}</span><span className="text-sm text-white/80 pt-0.5">{r}</span></li>)}</ol></Reveal>}
+            {activities.length > 0 && <Reveal delay={100}><Head hand="Activities" title="Never a dull week" /><div className="grid gap-3">{activities.map((a, i) => <div key={i} className="hp-lift hp-card rounded-2xl p-4 flex items-center gap-3 font-bold"><span className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: ICON_BG[i % 4], color: ICON_FG[i % 4] }}><MdStar className="text-xl" /></span> {a}</div>)}</div></Reveal>}
           </section>
         )}
 
@@ -246,9 +262,9 @@ export default function HostelPage() {
                 const items = (m.images || []).map((u) => ({ src: API_URL + u, cap: m.title }));
                 if (!items.length) return null;
                 return (
-                  <button key={m._id} onClick={() => setBox({ items, i: 0 })} className="hp-lift text-left bg-white rounded-3xl overflow-hidden" style={sticker(4)}>
-                    <div className="h-48 bg-[#16302B] overflow-hidden"><img src={items[0].src} alt={m.title} loading="lazy" className="hp-photo w-full h-full object-cover" /></div>
-                    <div className="p-4 flex items-center justify-between gap-2"><span className="font-extrabold" style={HEAD}>{m.title}</span><span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#F5F7F2] capitalize" style={{ border: "2px solid " + INK }}>{m.category}</span></div>
+                  <button key={m._id} onClick={() => setBox({ items, i: 0 })} className="hp-lift hp-card text-left rounded-3xl overflow-hidden">
+                    <div className="h-48 overflow-hidden" style={{ background: "#221C3A" }}><img src={items[0].src} alt={m.title} loading="lazy" className="hp-photo w-full h-full object-cover" /></div>
+                    <div className="p-4 flex items-center justify-between gap-2"><span className="font-extrabold" style={HEAD}>{m.title}</span><span className="text-xs font-bold px-2.5 py-1 rounded-full capitalize text-[#A7F3D0]" style={{ background: "rgba(52,211,153,.12)", border: "1px solid rgba(52,211,153,.3)" }}>{m.category}</span></div>
                   </button>
                 );
               })}
@@ -257,18 +273,18 @@ export default function HostelPage() {
         )}
 
         <section id="contact" className="mt-16 scroll-mt-20"><Reveal>
-          <div className="rounded-3xl bg-[#0F1F1C] text-white p-6 md:p-10" style={{ border: "3px solid #7DF9C1", boxShadow: "6px 6px 0 #7DF9C1" }}>
-            <span className="text-[11px] font-extrabold tracking-[0.18em] uppercase text-[#7DF9C1]">Find us</span>
+          <div className="rounded-3xl p-6 md:p-10" style={{ background: "linear-gradient(135deg,rgba(139,92,246,.22),rgba(16,185,129,.16))", border: "1px solid rgba(255,255,255,.14)", boxShadow: "0 30px 80px -34px rgba(139,92,246,.5)" }}>
+            <span className="text-[11px] font-extrabold tracking-[0.18em] uppercase text-[#A7F3D0]">Find us</span>
             <h2 className="mt-2 text-3xl md:text-4xl font-extrabold" style={HEAD}>Come visit {hostel.name}</h2>
             <div className="mt-5 grid md:grid-cols-2 gap-3 text-white/85">
-              {place && <p className="flex items-start gap-2"><MdLocationOn className="text-[#FFC93C] text-xl flex-shrink-0" /> {place}</p>}
-              {hostel.contactPhone && <p className="flex items-center gap-2"><MdPhone className="text-[#FFC93C] text-xl" /> {hostel.contactPhone}</p>}
-              {hostel.contactEmail && <p className="flex items-center gap-2"><MdEmail className="text-[#FFC93C] text-xl" /> {hostel.contactEmail}</p>}
+              {place && <p className="flex items-start gap-2"><MdLocationOn className="text-[#6EE7B7] text-xl flex-shrink-0" /> {place}</p>}
+              {hostel.contactPhone && <p className="flex items-center gap-2"><MdPhone className="text-[#6EE7B7] text-xl" /> {hostel.contactPhone}</p>}
+              {hostel.contactEmail && <p className="flex items-center gap-2"><MdEmail className="text-[#6EE7B7] text-xl" /> {hostel.contactEmail}</p>}
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
-              {hasMap && <a href={hostel.mapLink} target="_blank" rel="noreferrer" className="px-5 py-3 rounded-full font-extrabold bg-white text-[#0F1F1C] flex items-center gap-2"><MdMap /> Open in Maps</a>}
-              <Link to={reg} className="px-5 py-3 rounded-full font-extrabold bg-[#FFC93C] text-[#0F1F1C]">Sign up for this hostel</Link>
-              <Link to={log} className="px-5 py-3 rounded-full font-extrabold border-2 border-white/40">Log in</Link>
+              {hasMap && <a href={hostel.mapLink} target="_blank" rel="noreferrer" className="hp-btn2"><MdMap /> Open in Maps</a>}
+              <Link to={reg} className="hp-btn">Sign up for this hostel</Link>
+              <Link to={log} className="hp-btn2">Log in</Link>
             </div>
           </div>
         </Reveal></section>

@@ -1,71 +1,103 @@
-﻿import { MdApartment, MdMeetingRoom, MdCalendarToday, MdLocalCafe, MdBed, MdVpnKey } from "react-icons/md";
+﻿import { Link } from "react-router-dom";
+import { MdSearch, MdMeetingRoom, MdPayment, MdRestaurant } from "react-icons/md";
 
-const INK = "#0F1F1C";
+const CSS = `
+@keyframes sb5-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes sb5-cl{from{transform:translateX(-90px)}to{transform:translateX(420px)}}
+@keyframes sb5-tw{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes sb5-gl{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes sb5-sh{to{background-position:-200% 0}}
+.sb5{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:18px;border-radius:26px;padding:30px 32px;color:#fff;background:var(--sky);box-shadow:0 34px 60px -36px rgba(10,24,52,.9);animation:sb5-in .6s backwards}
+@media (max-width:900px){.sb5{grid-template-columns:minmax(0,1fr);padding:24px 22px}.sb5-r{display:none}}
+.sb5::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.1) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 65%);mask-image:linear-gradient(90deg,transparent,#000 65%)}
+.sb5-crumb{display:inline-flex;gap:8px;align-items:center;font:700 12.5px 'Manrope',sans-serif;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:5px 14px;border-radius:99px;max-width:100%}
+.sb5-crumb b{opacity:.55}
+.sb5 h1{font:800 clamp(28px,3.8vw,46px) 'Sora',sans-serif;letter-spacing:-.04em;line-height:1.08;margin-top:14px}
+.sb5-p{margin-top:8px;color:rgba(255,255,255,.85);max-width:470px;font-size:15.5px;line-height:1.55}
+.sb5-ac{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.sb5-b{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:14px;font:800 14px 'Manrope',sans-serif;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);transition:transform .15s,background .2s}
+.sb5-b:hover{transform:translateY(-3px);background:rgba(255,255,255,.22)}
+.sb5-b.main{background:#fff;color:#0B2A63;border-color:#fff}
+.sb5-b svg{font-size:19px}
+.sb5-r{position:relative}
+.sb5-r svg{display:block;width:100%;height:auto;max-height:290px}
+.sb5-cl{animation:sb5-cl 38s linear infinite}
+.sb5-tw{animation:sb5-tw 3s ease-in-out infinite}
+.sb5-gl{animation:sb5-gl 2.2s ease-in-out infinite}
+.sb5-tag{position:absolute;right:6%;top:4%;background:#fff;color:#0B2A63;font:800 12.5px 'Manrope',sans-serif;padding:6px 13px;border-radius:99px;box-shadow:0 14px 22px -12px rgba(0,0,0,.6)}
+.sb5-sk{height:16px;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.14) 25%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.14) 75%);background-size:200% 100%;animation:sb5-sh 1.2s infinite;margin-top:12px}
+@media (prefers-reduced-motion:reduce){.sb5,.sb5-cl,.sb5-tw,.sb5-gl{animation:none}}
+`;
+
+const SKY = {
+  morning: "linear-gradient(135deg,#1D4ED8 0%,#3B82F6 58%,#F59E0B 135%)",
+  day: "linear-gradient(135deg,#0F4C9C 0%,#2563EB 60%,#38BDF8 135%)",
+  evening: "linear-gradient(135deg,#312E81 0%,#6D28D9 55%,#F97316 138%)",
+  night: "linear-gradient(135deg,#050B1F 0%,#0F2A5C 60%,#1D4ED8 145%)",
+};
 
 export default function StudentBanner({ name, hostelName, roomNumber, loading }) {
-  const first = name ? String(name).split(" ")[0] : "";
-  const now = new Date();
-  const hr = now.getHours();
-  const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
-  const date = now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
-  const has = !!roomNumber;
+  const h = new Date().getHours();
+  const part = h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "day" : h >= 17 && h < 19 ? "evening" : "night";
+  const night = part === "night";
+  const greet = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night";
+  const first = String(name || "").split(" ")[0] || "there";
+  const rn = String(roomNumber || "");
+  const fl = rn ? Math.min(4, Math.max(1, parseInt(rn.charAt(0), 10) || 1)) : 0;
+  const col = rn ? ((parseInt(rn.slice(-1), 10) || 1) - 1) % 5 : -1;
+  const rows = [0, 1, 2, 3], cols = [0, 1, 2, 3, 4];
 
   return (
-    <>
-      <style>{`
-        @keyframes sbIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-        @keyframes sbBg{0%{background-position:0% 50%}100%{background-position:200% 50%}}
-        @keyframes sbFloat{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-12px) rotate(var(--r))}}
-        @keyframes sbDoor{0%,15%{transform:scaleX(1)}40%,70%{transform:scaleX(.28)}95%,100%{transform:scaleX(1)}}
-        @keyframes sbLight{0%,15%{opacity:0}40%,70%{opacity:1}95%,100%{opacity:0}}
-        @keyframes sbShine{from{transform:translateX(-130%) skewX(-20deg)}to{transform:translateX(420%) skewX(-20deg)}}
-        @keyframes sbPulse{0%,100%{box-shadow:0 0 0 0 rgba(15,138,95,.55)}50%{box-shadow:0 0 0 8px rgba(15,138,95,0)}}
-        .sb-card{animation:sbIn .6s cubic-bezier(.2,.8,.2,1) both;background:linear-gradient(110deg,#7DF9C1,#FFE38A,#7DF9C1);background-size:200% 100%;animation:sbIn .6s cubic-bezier(.2,.8,.2,1) both,sbBg 12s linear infinite}
-        .sb-l1{animation:sbIn .6s .12s cubic-bezier(.2,.8,.2,1) both}
-        .sb-l2{animation:sbIn .6s .26s cubic-bezier(.2,.8,.2,1) both}
-        .sb-l3{animation:sbIn .6s .4s cubic-bezier(.2,.8,.2,1) both}
-        .sb-fl{animation:sbFloat 5s ease-in-out infinite}
-        .sb-door{transform-box:fill-box;transform-origin:left center;animation:sbDoor 7s ease-in-out infinite}
-        .sb-light{animation:sbLight 7s ease-in-out infinite}
-        .sb-shine{animation:sbShine 5s ease-in-out 1s infinite}
-        .sb-dot{animation:sbPulse 2s ease-out infinite}
-        @media (prefers-reduced-motion: reduce){.sb-card,.sb-l1,.sb-l2,.sb-l3,.sb-fl,.sb-door,.sb-light,.sb-shine,.sb-dot{animation:none!important}}
-      `}</style>
-      <div className="sb-card relative overflow-hidden rounded-3xl" style={{ border: "3px solid " + INK, boxShadow: "6px 6px 0 " + INK, color: INK }}>
-        <div className="sb-shine pointer-events-none absolute inset-y-0 left-0 w-1/5 bg-white/40" />
-        <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(" + INK + " 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
-        <span className="sb-fl absolute right-56 top-6 text-4xl hidden md:block" style={{ "--r": "-10deg" }}><MdLocalCafe /></span>
-        <span className="sb-fl absolute right-80 bottom-5 text-3xl hidden md:block" style={{ "--r": "8deg", animationDelay: "-2s" }}><MdBed /></span>
-        <span className="sb-fl absolute right-44 bottom-8 text-3xl hidden md:block" style={{ "--r": "12deg", animationDelay: "-3.5s" }}><MdVpnKey /></span>
-
-        <div className="relative flex items-center gap-6 flex-wrap p-6 md:p-8">
-          <div className="flex-1 min-w-[240px]">
-            <p className="sb-l1 text-3xl leading-none" style={{ fontFamily: "'Caveat',cursive", color: "#0F5C3F" }}>{greet}{first ? ", " + first : ""}</p>
-            <h2 className="sb-l2 mt-1 text-3xl md:text-5xl font-extrabold leading-tight" style={{ fontFamily: "'Bricolage Grotesque','Source Sans 3',sans-serif", letterSpacing: "-0.02em" }}>
-              {loading ? "Loading..." : hostelName || "Welcome to HostelCloud"}
-            </h2>
-            <div className="sb-l3 flex flex-wrap gap-2 mt-4">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1.5 rounded-full text-white" style={{ background: INK }}><MdApartment /> Student</span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1.5 rounded-full bg-white" style={{ border: "2px solid " + INK }}>
-                <i className={(has ? "sb-dot " : "") + "w-2 h-2 rounded-full inline-block"} style={{ background: has ? "#0F8A5F" : "#FF6A3D" }} />
-                {has ? "Room " + roomNumber : "No room yet"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-white/70"><MdCalendarToday /> {date}</span>
-            </div>
-          </div>
-
-          <div className="relative flex-shrink-0 mx-auto">
-            <svg width="150" height="170" viewBox="0 0 150 170" aria-hidden="true">
-              <rect x="14" y="10" width="122" height="150" rx="10" fill={INK} />
-              <rect className="sb-light" x="22" y="18" width="106" height="134" rx="6" fill="#FFC93C" />
-              <rect x="22" y="18" width="106" height="134" rx="6" fill="none" stroke="#7DF9C1" strokeWidth="2" />
-              <g className="sb-door"><rect x="22" y="18" width="106" height="134" rx="6" fill="#16302B" stroke="#7DF9C1" strokeWidth="3" /><circle cx="112" cy="88" r="6" fill="#FFC93C" /><rect x="40" y="36" width="70" height="40" rx="4" fill="none" stroke="#7DF9C1" strokeOpacity=".5" strokeWidth="2" /></g>
-              <rect x="44" y="0" width="62" height="22" rx="6" fill="#FF6A3D" stroke={INK} strokeWidth="3" />
-              <text x="75" y="16" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff" fontFamily="'Bricolage Grotesque',sans-serif">{has ? roomNumber : "HOME"}</text>
-            </svg>
-          </div>
+    <section className="sb5" style={{ "--sky": SKY[part] }}>
+      <style>{CSS}</style>
+      <div>
+        <span className="sb5-crumb">Student <b>/</b> {hostelName || "HostelCloud"}</span>
+        {loading ? (<><div className="sb5-sk" style={{ width: "70%", height: 36 }} /><div className="sb5-sk" style={{ width: "55%" }} /></>) : (
+          <>
+            <h1>{greet}, {first}</h1>
+            <p className="sb5-p">{rn ? "Room " + rn + " is yours. Rent, mess, complaints and leave are all one tap away." : "You have not picked a room yet. Walk the hostel map floor by floor and ask for one."}</p>
+          </>
+        )}
+        <div className="sb5-ac">
+          {rn ? <Link to="/student/my-room" className="sb5-b main"><MdMeetingRoom /> My room</Link> : <Link to="/student/rooms" className="sb5-b main"><MdSearch /> Browse rooms</Link>}
+          <Link to="/student/rent-payment" className="sb5-b"><MdPayment /> Pay rent</Link>
+          <Link to="/student/mess" className="sb5-b"><MdRestaurant /> Today's mess</Link>
         </div>
       </div>
-    </>
+
+      <div className="sb5-r" aria-hidden="true">
+        {rn && <span className="sb5-tag">Your room {rn}</span>}
+        <svg viewBox="0 0 360 250">
+          {night ? (
+            <g>
+              {[[30, 30], [90, 18], [150, 44], [230, 20], [320, 36], [60, 70], [270, 66]].map((s, i) => <circle key={i} className="sb5-tw" cx={s[0]} cy={s[1]} r="1.8" fill="#fff" style={{ animationDelay: i * 0.4 + "s" }} />)}
+              <circle cx="300" cy="46" r="17" fill="#E5E7EB" /><circle cx="308" cy="41" r="15" fill="#0F2A5C" opacity=".9" />
+            </g>
+          ) : (
+            <g><circle cx="300" cy="46" r="26" fill="#FDE68A" opacity=".35" /><circle cx="300" cy="46" r="16" fill="#FDE68A" /></g>
+          )}
+          <g className="sb5-cl" opacity={night ? 0.22 : 0.85}>
+            <rect x="0" y="62" width="70" height="16" rx="8" fill="#fff" /><rect x="14" y="52" width="38" height="16" rx="8" fill="#fff" />
+            <rect x="-170" y="108" width="56" height="13" rx="7" fill="#fff" />
+          </g>
+          <rect x="52" y="40" width="256" height="184" rx="10" fill="#0B1B3A" stroke="rgba(255,255,255,.22)" strokeWidth="1.5" />
+          <rect x="44" y="34" width="272" height="10" rx="5" fill="#13306B" />
+          {rows.map((r) => cols.map((c) => {
+            if (r === 3 && c === 2) return null;
+            const me = fl > 0 && r === 4 - fl && c === col;
+            const lit = (r * 5 + c * 3 + 1) % 3 !== 0;
+            const x = 84 + c * 40, y = 52 + r * 42;
+            return (
+              <g key={r + "-" + c}>
+                {me && <rect className="sb5-gl" x={x - 5} y={y - 5} width="38" height="36" rx="8" fill="none" stroke="#7DD3FC" strokeWidth="2.5" />}
+                <rect x={x} y={y} width="28" height="26" rx="5" fill={me ? "#7DD3FC" : lit ? "#FDE68A" : "#1E3A6B"} opacity={me ? 1 : lit ? 0.9 : 1} />
+              </g>
+            );
+          }))}
+          <path d="M162 224 V198 a18 18 0 0 1 36 0 V224 Z" fill="#7DD3FC" opacity=".9" />
+          <rect x="20" y="224" width="320" height="8" rx="4" fill="rgba(255,255,255,.2)" />
+        </svg>
+      </div>
+    </section>
   );
 }

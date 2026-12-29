@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link } from "react-router-dom";
 import AuthShell, { Field } from "../components/auth/AuthShell";
 import {
@@ -116,7 +116,7 @@ export default function ApplyHostel() {
       if (!emailToken) return "Please verify your email with the code we send you";
     }
     if (n === 1) {
-      if (!f.hostelName.trim() || !f.city.trim() || !f.address.trim()) return "Hostel name, city and full address are required";
+      if (!f.hostelName.trim() || !f.city.trim() || !f.state.trim() || !f.address.trim()) return "Hostel name, city, state and full address are required";
       if (f.pincode && dg(f.pincode).length !== 6) return "Pincode must be exactly 6 digits";
       if (f.contactPhone && dg(f.contactPhone).length !== 10) return "Hostel contact number must be exactly 10 digits";
       if (f.contactEmail && !emailOk(f.contactEmail)) return "Please enter a valid hostel contact email";
@@ -286,12 +286,18 @@ export default function ApplyHostel() {
               </select>
             </div>
             <Field label="City" icon={<MdLocationCity />} type="text" placeholder="e.g. Indore" value={f.city} onChange={set("city")} />
+            <div><label className="ah-lab">State</label>
+              <select className="ah-inp" value={f.state} onChange={set("state")}>
+                <option value="">Select state</option>
+                {["Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman and Nicobar Islands","Chandigarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Jammu and Kashmir","Ladakh","Lakshadweep","Puducherry"].map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
             <div><label className="ah-lab">Full address</label><textarea className="ah-inp" rows={3} placeholder="Building, street, landmark" value={f.address} onChange={set("address")} /></div>
             <p className="ah-h">OPTIONAL</p>
             <Field label="Locality" icon={<MdPlace />} type="text" placeholder="e.g. Vijay Nagar" value={f.locality} onChange={set("locality")} />
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="ah-lab">State</label><input className="ah-inp" placeholder="State" value={f.state} onChange={set("state")} /></div>
-              <div><label className="ah-lab">Pincode</label><input className="ah-inp" inputMode="numeric" maxLength={6} placeholder="6 digits" value={f.pincode} onChange={num("pincode")} /></div>
+              
+              <div className="col-span-2"><label className="ah-lab">Pincode</label><input className="ah-inp" inputMode="numeric" maxLength={6} placeholder="6 digits" value={f.pincode} onChange={num("pincode")} /></div>
             </div>
             <Field label="Google Maps link" icon={<MdLink />} type="url" placeholder="https://maps.google.com/..." value={f.mapLink} onChange={set("mapLink")} />
             <div className="grid grid-cols-2 gap-3">
@@ -390,3 +396,4 @@ export default function ApplyHostel() {
     </AuthShell>
   );
 }
+

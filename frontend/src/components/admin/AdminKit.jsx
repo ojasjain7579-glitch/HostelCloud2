@@ -102,12 +102,12 @@ export const Chip = ({ tone = "gray", children }) => (
 );
 
 export const AdminBanner = ({ icon, title, sub, tag, right }) => (
-  <div className="bg-[#0F1F1C] rounded-2xl p-6 relative overflow-hidden hc-pop-in">
-    <div className="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-[#7DF9C1]/10" />
-    <div className="absolute right-28 -bottom-10 w-24 h-24 rounded-full bg-[#FFC93C]/10 hc-float" />
+  <div className="rounded-2xl p-6 relative overflow-hidden hc-pop-in" style={{ background: "radial-gradient(420px 200px at 92% 0%,rgba(255,122,69,.32),transparent 65%),linear-gradient(135deg,#0E1B2C,#16283F)", boxShadow: "0 24px 50px -30px rgba(14,27,44,.8)" }}>
+    <div className="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-[#FF7A45]/15" />
+    <div className="absolute right-28 -bottom-10 w-24 h-24 rounded-full bg-[#FFB020]/15 hc-float" />
     <div className="flex items-center justify-between gap-4 flex-wrap relative">
       <div className="flex items-center gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-[#7DF9C1] text-[#0F1F1C] flex items-center justify-center text-2xl hc-float">{icon}</div>
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF7A45] to-[#FFB020] text-[#2B1300] flex items-center justify-center text-2xl hc-float">{icon}</div>
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-white text-xl font-bold">{title}</h2>

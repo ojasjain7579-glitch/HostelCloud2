@@ -15,3 +15,10 @@ node_modules/
 _backups/
 *.bak*
 *.manualbackup
+
+check*.txt
+_audit*.txt
+build_err.txt
+hinglish_left.txt
+telCloud project
+fix-*.js

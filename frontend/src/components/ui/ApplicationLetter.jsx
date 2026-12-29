@@ -1,3 +1,4 @@
+import SecurityPattern from "./SecurityPattern";
 import { useRef, useState, useEffect } from "react";
 import { MdPrint } from "react-icons/md";
 
@@ -134,17 +135,7 @@ const Mark = ({ size = 46 }) => (
 
 export default function ApplicationLetter({ a, children }) {
   const ref = useRef(null);
-  const [qr, setQr] = useState("");
   const verifyUrl = a.verifyCode ? window.location.origin + "/verify/" + a._id + "?c=" + a.verifyCode : "";
-  useEffect(() => {
-    let dead = false;
-    if (!verifyUrl) { setQr(""); return undefined; }
-    import("qrcode")
-      .then((m) => (m.default || m).toDataURL(verifyUrl, { margin: 1, width: 132, color: { dark: "#0F3D2E", light: "#FFFFFF" } }))
-      .then((u) => { if (!dead) setQr(u); })
-      .catch(() => {});
-    return () => { dead = true; };
-  }, [verifyUrl]);
   const status = a.status || "pending";
   const approved = status === "approved";
   const rejected = status === "rejected";
@@ -281,19 +272,19 @@ export default function ApplicationLetter({ a, children }) {
 
           {(approved || rejected) && (
             <div className="al-secure">
-              {qr ? <img src={qr} alt="Verification QR" /> : <div className="al-qrph">QR loads when online</div>}
+              <SecurityPattern code={a.verifyCode} />
               <div>
                 <h5>Authenticity check</h5>
                 <div className="al-code">{a.verifyCode || "UNSIGNED"}</div>
-                <p>Scan the QR or open the link below. The page must show the same hostel name, owner and decision date as this paper. If it does not, this document is not genuine.</p>
-                {verifyUrl && <p className="al-url">{verifyUrl}</p>}
+                <p>Open the HostelCloud verify page and type the reference number and this code. The page must show the same hostel name, owner and decision date as this paper, and the same security pattern. If anything differs, this document is not genuine.</p>
+                <p className="al-url">{"Reference " + refNo(a) + " | " + window.location.origin + "/verify"}</p>
               </div>
             </div>
           )}
           {!approved && !rejected && <div className="al-note">This receipt only confirms that your application was received. It is not an approval.</div>}
 
           <div className="al-end">
-            <span>Issued electronically by HostelCloud. Valid only if the verification code and QR match the live record.</span>
+            <span>Issued electronically by HostelCloud. Valid only if the verification code and security pattern match the live record.</span>
             <span>Ref {refNo(a)}{approved && listingNo(a) ? " | " + listingNo(a) : ""}</span>
           </div>
         </div>

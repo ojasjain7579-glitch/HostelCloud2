@@ -17,7 +17,7 @@ function usePhotoSrc(momentId, index, token) {
     let objectUrl = "";
     (async () => {
       try {
-        const res = await fetch(`http://localhost:5000/api/moments/${momentId}/image/${index}`, {
+        const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/moments/${momentId}/image/${index}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const blob = await res.blob();
@@ -98,7 +98,7 @@ function MomentsWarden() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("http://localhost:5000/api/moments", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/moments`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -129,7 +129,7 @@ function MomentsWarden() {
       formData.append("category", category);
       files.forEach((f) => formData.append("images", f));
 
-      const res = await fetch("http://localhost:5000/api/moments", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/moments`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -151,7 +151,7 @@ function MomentsWarden() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await fetch(`http://localhost:5000/api/moments/${deleteTarget._id}`, {
+      await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/moments/${deleteTarget._id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
